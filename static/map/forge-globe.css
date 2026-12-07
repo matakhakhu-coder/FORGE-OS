@@ -26,3 +26,7 @@
   font: 600 .72rem/1.35 var(--font-mono, ui-monospace, monospace); padding: .5rem .65rem; max-width: 260px; box-shadow: none;
 }
 .fg-popup .maplibregl-popup-tip { display: none; }
+#open-globe .fg-map-icon,
+#open-globe[aria-pressed="true"] .fg-globe-icon { display: none; }
+#open-globe[aria-pressed="true"] .fg-map-icon { display: inline; }
+#open-globe .md-ctrl__svg { vertical-align: middle; }

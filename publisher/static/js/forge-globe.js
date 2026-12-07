@@ -6,7 +6,6 @@ window.attachForgeGlobe = function (map, options) {
   if (!trigger) return;
   trigger.removeAttribute('aria-haspopup');
   trigger.setAttribute('aria-pressed', 'false');
-  const icon = trigger.querySelector('.md-ctrl__icon');
   const label = trigger.querySelector('.md-ctrl__label');
   const wrap = document.createElement('div');
   wrap.className = 'forge-globe-wrap';
@@ -46,12 +45,7 @@ window.attachForgeGlobe = function (map, options) {
     const text = on ? 'Back to 2D map' : 'Open 3D globe';
     trigger.setAttribute('aria-label', text);
     trigger.title = text;
-    if (icon) {
-      icon.textContent = on ? '2D' : '3D';
-      if (label) label.textContent = on ? ' Map' : ' Globe';
-    } else {
-      trigger.textContent = on ? '2D map' : '3D globe';
-    }
+    if (label) label.textContent = on ? ' Map' : ' Globe';
   }
 
   function drawerShift() { return window.innerWidth > 900 ? -210 : 0; }
