@@ -2161,6 +2161,7 @@
 
   {# ── Right controls ─────────────────────────────────────────────────────── #}
   <div class="md-controls">
+    <button class="md-ctrl" id="open-globe" type="button" aria-haspopup="dialog" aria-label="Open 3D globe" title="Open 3D globe"><span class="md-ctrl__icon" aria-hidden="true">3D</span><span class="md-ctrl__label"> Globe</span></button>
     <button class="md-ctrl" id="ac-home" type="button" hidden><span class="md-ctrl__icon">&#8962;</span> Home base</button>
     <button class="md-ctrl" id="ctrl-filter" type="button" aria-label="Filter categories" title="Filter categories" aria-controls="panel-streams"><span class="md-ctrl__icon" aria-hidden="true">&#9701;</span><span class="md-ctrl__label"> Filter</span></button>
     <button class="md-ctrl" id="ctrl-zoomin" type="button" aria-label="Zoom in" title="Zoom in"><span class="md-ctrl__icon" aria-hidden="true">+</span><span class="md-ctrl__label"> Zoom In</span></button>
@@ -2311,6 +2312,8 @@
 <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.28.1/dist/cytoscape.min.js"
         crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 {%- endif %}
+<link rel="stylesheet" href="static/css/forge-globe.css">
+<script src="static/js/forge-globe.js"></script>
 <script src="static/js/forge-pins.js"></script>
 <script src="static/js/area-check.js"></script>
 <script src="static/js/record-charts.js" defer></script>
@@ -2608,6 +2611,14 @@
   RAW.forEach(function (m, idx) { addPin(m, idx); });
 
   map.addLayer(clusterGroup);
+  attachForgeGlobe(map, {
+    color: marker => STREAM_COLOR[marker._forgeStream],
+    activate: (marker, trigger) => {
+      if (marker._forgeIdx != null) openDrawer(marker._forgeIdx, {trigger, pan: false});
+      else marker.fire('click');
+    },
+    watch: (refresh, on) => clusterGroup[on ? 'on' : 'off']('layeradd layerremove', refresh)
+  });
 
   // Parameterized overlay padding, not map bearing or a shifted canvas.
   function frameIncidents(options) {

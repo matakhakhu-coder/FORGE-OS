@@ -2,6 +2,8 @@
 {% block title %}Map Explorer — FORGE{% endblock %}
 
 {% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='map/forge-globe.css') }}">
+<script src="{{ url_for('static', filename='map/forge-globe.js') }}"></script>
 <link rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
       crossorigin="anonymous">
@@ -47,6 +49,7 @@
 
   {# Relevance toggle + Heatmap toggle — right side of header #}
   <div style="display:flex;align-items:center;gap:var(--sp-3);margin-left:auto;padding-right:var(--sp-3);">
+    <button class="map-time-bar__toggle" id="open-globe" type="button" aria-haspopup="dialog">3D globe</button>
     <button class="map-time-bar__toggle" id="js-relevance-toggle" title="Toggle between full corpus and case-committed signals with graph edges">
       <span id="js-relevance-icon">◈</span>
       <span class="mono" id="js-relevance-label">Corpus</span>
@@ -673,7 +676,7 @@
       const p   = f.properties;
       const c   = f.geometry.coordinates;
       const col = catColour(p.category);
-      const m   = L.marker([c[1], c[0]], { icon: makeEventIcon(col, p.artifact_count, false) });
+      const m   = L.marker([c[1], c[0]], { icon: makeEventIcon(col, p.artifact_count, false), title: p.title, globeColor: col });
 
       m.on('click', function (e) {
         L.DomEvent.stopPropagation(e);
@@ -840,6 +843,7 @@
       const p = f.properties;
       const c = f.geometry.coordinates;
       const m = L.marker([c[1], c[0]], {
+        title:        'Signal cluster ' + (p.cluster_id || ''),
         icon:         makeClusterCentroidIcon(p.member_count, p.any_priority),
         zIndexOffset: 1000,
       });
@@ -1196,6 +1200,7 @@
         const lat = f.geometry.coordinates[1];
         const lng = f.geometry.coordinates[0];
         const m   = L.marker([lat, lng], {
+          title:        p.title,
           icon:         makeIntelIcon(p.case_id, p.gravity_score, p.is_priority),
           zIndexOffset: 300,
         });
@@ -1317,6 +1322,21 @@
     });
   })();
 
+
+  attachForgeGlobe(map, {
+    skip: marker => _scLayer && _scLayer.hasLayer(marker),
+    extra: pin => {
+      if (!_scLayer || !map.hasLayer(_scLayer)) return;
+      for (const f of _scFeatures) {
+        const p = f.properties;
+        pin(f.geometry.coordinates, p.title, p.is_priority ? PAL.signalRed : PAL.signalGrey,
+          () => openSignalPanel(p));
+      }
+    },
+    color: marker => marker.options.globeColor,
+    activate: marker => marker.fire('click'),
+    watch: (refresh, on) => eventClusterGroup[on ? 'on' : 'off']('layeradd layerremove', refresh)
+  });
 
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') closeInfoPanel();
