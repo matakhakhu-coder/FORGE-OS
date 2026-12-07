@@ -1,24 +1,28 @@
-.forge-globe {
-  width: min(96vw, 1440px);
-  height: 90vh;
-  height: 90dvh;
-  max-width: 100%;
-  max-height: 100%;
-  padding: 0;
-  border: 1px solid #456171;
-  border-radius: 10px;
-  margin: auto;
-  color: #edf4f6;
-  background: #08121b;
+.forge-globe-wrap { position: absolute; inset: 0; z-index: 2000; display: none; background: #05090d; }
+.fg-surface { position: absolute; inset: 0; }
+.fg-status {
+  position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%);
+  font: 600 .62rem/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase;
+  color: #a9bccb; background: rgba(8, 13, 18, .88); border: 1px solid #2a3b48; border-radius: 4px;
+  padding: .45rem .75rem; pointer-events: none;
 }
-.forge-globe[open] { display: flex; flex-direction: column; }
-.forge-globe::backdrop { background: rgba(3, 9, 14, .8); }
-.forge-globe header { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; padding: .6rem .9rem; }
-.forge-globe header span { flex: 1; font-size: .85rem; }
-.forge-globe header button, .globe-selection button {
-  font: inherit; color: inherit; background: #162a37; border: 1px solid #577383;
-  border-radius: 5px; padding: .5rem .8rem; cursor: pointer;
+.fg-status:empty { display: none; }
+.fg-pick {
+  position: absolute; left: 16px; bottom: 44px; width: min(360px, calc(100% - 32px)); max-height: 40%;
+  overflow: auto; background: rgba(8, 13, 18, .95); border: 1px solid #2a3b48; border-radius: 6px; padding: .35rem;
 }
-.globe-surface { position: relative; flex: 1; min-height: 0; }
-.globe-selection { max-height: 30%; overflow: auto; padding: .5rem; }
-.globe-selection button { display: block; text-align: left; margin: .25rem; }
+.fg-pick[hidden] { display: none; }
+.fg-pick button {
+  display: block; width: 100%; text-align: left; font: inherit; font-size: .8rem; color: #e8f1f6;
+  background: transparent; border: 0; border-radius: 4px; padding: .5rem .6rem; cursor: pointer;
+}
+.fg-pick button:hover, .fg-pick button:focus-visible { background: #162a37; outline: none; }
+.forge-globe-wrap .maplibregl-ctrl-bottom-left,
+.forge-globe-wrap .maplibregl-ctrl-bottom-right { bottom: 32px; }
+.forge-globe-wrap .maplibregl-ctrl-attrib { background: rgba(8, 13, 18, .82); color: #7a95aa; font-size: 10px; }
+.forge-globe-wrap .maplibregl-ctrl-attrib a { color: #a9bccb; }
+.fg-popup .maplibregl-popup-content {
+  background: rgba(8, 13, 18, .96); color: #e8f1f6; border: 1px solid #3d5060; border-radius: 4px;
+  font: 600 .72rem/1.35 var(--font-mono, ui-monospace, monospace); padding: .5rem .65rem; max-width: 260px; box-shadow: none;
+}
+.fg-popup .maplibregl-popup-tip { display: none; }

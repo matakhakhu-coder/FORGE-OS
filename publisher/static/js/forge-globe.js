@@ -1,56 +1,92 @@
-/* Project the current Leaflet layers onto a globe. Load WebGL only on demand. */
+/* ForgeMap 3D globe. It replaces the 2D map in place and reuses its pins, filters and detail drawer.
+   MapLibre loads only when the globe is first opened. */
 window.attachForgeGlobe = function (map, options) {
+  options = options || {};
   const trigger = document.getElementById('open-globe');
-  const dialog = document.createElement('dialog');
-  dialog.className = 'forge-globe';
-  dialog.setAttribute('aria-labelledby', 'globe-title');
-  dialog.innerHTML = '<header><strong id="globe-title">3D globe</strong><span role="status"></span><button type="button">Back to 2D</button></header><div class="globe-surface"></div><section class="globe-selection" hidden aria-label="Selected locations"></section>';
-  document.body.append(dialog);
-  const surface = dialog.querySelector('.globe-surface');
-  const status = dialog.querySelector('[role=status]');
-  const selection = dialog.querySelector('section');
-  dialog.querySelector('button').onclick = () => dialog.close();
-  let globe, library, ready, frame;
-  let records = [];
+  if (!trigger) return;
+  trigger.removeAttribute('aria-haspopup');
+  trigger.setAttribute('aria-pressed', 'false');
+  const icon = trigger.querySelector('.md-ctrl__icon');
+  const label = trigger.querySelector('.md-ctrl__label');
+  const wrap = document.createElement('div');
+  wrap.className = 'forge-globe-wrap';
+  wrap.innerHTML = '<div class="fg-surface"></div><div class="fg-status" role="status" aria-live="polite"></div><div class="fg-pick" hidden></div>';
+  map.getContainer().append(wrap);
+  const surface = wrap.children[0];
+  const status = wrap.children[1];
+  const pick = wrap.children[2];
+  ['wheel', 'mousedown', 'pointerdown', 'touchstart', 'dblclick', 'click', 'keydown', 'contextmenu'].forEach(function (name) {
+    wrap.addEventListener(name, function (e) { e.stopPropagation(); }, {passive: true});
+  });
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const version = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/';
+  let globe = null, library = null, ready = false, opened = false, frame = 0, popup = null;
+  let records = [];
 
   function loadLibrary() {
+    if (window.maplibregl) return Promise.resolve();
     if (!library) {
       const css = document.createElement('link');
       css.rel = 'stylesheet';
       css.href = version + 'maplibre-gl.css';
       document.head.append(css);
-      library = new Promise((resolve, reject) => {
+      library = new Promise(function (resolve, reject) {
         const script = document.createElement('script');
         script.src = version + 'maplibre-gl.js';
         script.onload = resolve;
-        script.onerror = () => { library = null; script.remove(); css.remove(); reject(); };
+        script.onerror = function () { library = null; script.remove(); css.remove(); reject(new Error('load')); };
         document.head.append(script);
       });
     }
     return library;
   }
 
+  function setButton(on) {
+    trigger.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const text = on ? 'Back to 2D map' : 'Open 3D globe';
+    trigger.setAttribute('aria-label', text);
+    trigger.title = text;
+    if (icon) {
+      icon.textContent = on ? '2D' : '3D';
+      if (label) label.textContent = on ? ' Map' : ' Globe';
+    } else {
+      trigger.textContent = on ? '2D map' : '3D globe';
+    }
+  }
+
+  function drawerShift() { return window.innerWidth > 900 ? -210 : 0; }
+
+  function target() {
+    const c = map.getCenter();
+    return {center: [c.lng, c.lat], zoom: Math.min(Math.max(map.getZoom() - 1, 1.6), 12)};
+  }
+
+  function fly(first) {
+    const t = target();
+    if (first) globe.jumpTo({center: t.center, zoom: 1.1});
+    globe.flyTo({center: t.center, zoom: t.zoom, duration: reduce ? 0 : 2400, essential: true});
+  }
+
   function update() {
-    if (!ready) return;
-    const features = [];
+    if (!globe || !ready || !opened) return;
+    const pins = [], shapes = [], heat = [];
     records = [];
     function pin(coords, title, color, activate) {
-      const id = records.push({title, activate}) - 1;
-      features.push({type: 'Feature', geometry: {type: 'Point', coordinates: coords},
-        properties: {id, color: color || '#e1a953'}});
+      const id = records.push({title: title || 'Map location', coords: coords, activate: activate}) - 1;
+      pins.push({type: 'Feature', geometry: {type: 'Point', coordinates: coords},
+        properties: {id: id, color: color || '#e1a953', title: title || 'Map location'}});
     }
-    // Cluster groups retain their individual markers even outside the 2D viewport.
     const markers = new Set();
-    const heat = [];
-    map.eachLayer(layer => {
-      if (layer instanceof L.MarkerClusterGroup) layer.eachLayer(marker => markers.add(marker));
-      else if (layer instanceof L.Marker && !(layer instanceof L.MarkerCluster)) markers.add(layer);
-      else if (L.HeatLayer && layer instanceof L.HeatLayer) {
+    map.eachLayer(function (layer) {
+      if (L.MarkerClusterGroup && layer instanceof L.MarkerClusterGroup) {
+        layer.eachLayer(function (m) { markers.add(m); });
+      } else if (layer instanceof L.Marker && !(L.MarkerCluster && layer instanceof L.MarkerCluster)) {
+        markers.add(layer);
+      } else if (L.HeatLayer && layer instanceof L.HeatLayer) {
         for (const item of layer._latlngs) {
           const p = L.latLng(item);
           heat.push({type: 'Feature', geometry: {type: 'Point', coordinates: [p.lng, p.lat]},
-            properties: {weight: p.alt ?? 1}});
+            properties: {weight: p.alt == null ? 1 : p.alt}});
         }
       } else if (layer instanceof L.Circle) {
         const center = layer.getLatLng();
@@ -66,98 +102,209 @@ window.attachForgeGlobe = function (map, options) {
             Math.cos(distance) - Math.sin(lat) * Math.sin(y));
           ring.push([center.lng + x / rad, y / rad]);
         }
-        features.push({type: 'Feature', geometry: {type: 'LineString', coordinates: ring},
-          properties: {color: layer.options.color}});
-      } else if (layer instanceof L.Polyline || layer instanceof L.CircleMarker) {
+        shapes.push({type: 'Feature', geometry: {type: 'LineString', coordinates: ring},
+          properties: {color: layer.options.color || '#73ced8'}});
+      } else if (layer instanceof L.CircleMarker) {
+        const p = layer.getLatLng();
+        pin([p.lng, p.lat], layer.options.title, layer.options.color, null);
+      } else if (layer instanceof L.Polyline) {
         const f = layer.toGeoJSON();
         f.properties = {color: layer.options.color || '#73ced8'};
-        features.push(f);
+        shapes.push(f);
       }
     });
-    for (const marker of markers) {
-      if (options.skip?.(marker)) continue;
+    markers.forEach(function (marker) {
+      if (options.skip && options.skip(marker)) return;
       const point = marker.getLatLng();
-      pin([point.lng, point.lat], marker.options.title || 'Map location', options.color?.(marker),
-        () => options.activate(marker, trigger));
-    }
-    options.extra?.(pin);
+      pin([point.lng, point.lat], marker.options.title,
+        options.color ? options.color(marker) : null,
+        options.activate ? function () { options.activate(marker, trigger); } : null);
+    });
+    if (options.extra) options.extra(pin);
     globe.getSource('density').setData({type: 'FeatureCollection', features: heat});
-    globe.getSource('records').setData({type: 'FeatureCollection', features});
-    status.textContent = records.length + (records.length === 1 ? ' pin' : ' pins');
-    selection.hidden = true;
+    globe.getSource('shapes').setData({type: 'FeatureCollection', features: shapes});
+    globe.getSource('records').setData({type: 'FeatureCollection', features: pins});
+    status.textContent = pins.length + (pins.length === 1 ? ' pin' : ' pins');
+    pick.hidden = true;
   }
 
   function schedule() {
-    if (ready && !frame) frame = requestAnimationFrame(() => { frame = 0; update(); });
+    if (ready && opened && !frame) frame = requestAnimationFrame(function () { frame = 0; update(); });
   }
 
-  function select(event) {
-    const hits = globe.queryRenderedFeatures(event.point, {layers: ['pins']});
-    const ids = new Set(hits.map(hit => hit.properties.id).filter(id => records[id]));
-    selection.replaceChildren();
-    selection.hidden = !ids.size;
-    for (const id of ids) {
-      const record = records[id];
+  function choose(id) {
+    const rec = records[id];
+    if (!rec) return;
+    pick.hidden = true;
+    if (rec.activate) rec.activate();
+    globe.flyTo({center: rec.coords, zoom: Math.max(globe.getZoom(), 6.5),
+      offset: [drawerShift(), 0], duration: reduce ? 0 : 1400, essential: true});
+  }
+
+  function onClick(e) {
+    const hit = globe.queryRenderedFeatures(e.point, {layers: ['clusters', 'pins']});
+    if (!hit.length) { pick.hidden = true; return; }
+    const cl = hit.find(function (h) { return h.properties.cluster; });
+    if (cl) {
+      globe.getSource('records').getClusterExpansionZoom(cl.properties.cluster_id).then(function (z) {
+        globe.easeTo({center: cl.geometry.coordinates, zoom: z + 0.4, duration: reduce ? 0 : 700});
+      });
+      return;
+    }
+    const ids = [];
+    hit.forEach(function (h) { if (records[h.properties.id] && ids.indexOf(h.properties.id) < 0) ids.push(h.properties.id); });
+    if (ids.length === 1) { choose(ids[0]); return; }
+    pick.replaceChildren();
+    ids.forEach(function (id) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = record.title;
-      button.onclick = () => { dialog.close(); record.activate(); };
-      selection.append(button);
-    }
-    selection.querySelector('button')?.focus();
+      button.textContent = records[id].title;
+      button.onclick = function () { choose(id); };
+      pick.append(button);
+    });
+    pick.hidden = !ids.length;
+    const first = pick.querySelector('button');
+    if (first) first.focus();
   }
 
-  trigger.onclick = async () => {
-    dialog.showModal();
-    status.textContent = 'Loading globe…';
+  function build() {
+    const empty = {type: 'FeatureCollection', features: []};
     try {
-      await loadLibrary();
-      if (!dialog.open || globe) return;
-      const center = map.getCenter();
       globe = new maplibregl.Map({
-        container: surface, center: [center.lng, center.lat], zoom: 0.7, maxZoom: 18,
-        style: {version: 8, projection: {type: 'globe'},
+        container: surface, center: [24, -29], zoom: 1.1, maxZoom: 17, attributionControl: {compact: true},
+        style: {
+          version: 8,
+          projection: {type: 'globe'},
+          glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
           sources: {
-            tiles: {type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-              tileSize: 256, maxzoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'},
-            density: {type: 'geojson', data: {type: 'FeatureCollection', features: []}},
-            records: {type: 'geojson', data: {type: 'FeatureCollection', features: []}}
+            imagery: {type: 'raster', tileSize: 256, maxzoom: 18,
+              tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+              attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'},
+            labels: {type: 'raster', tileSize: 256, maxzoom: 13,
+              tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],
+              attribution: 'Labels &copy; Esri'},
+            density: {type: 'geojson', data: empty},
+            shapes: {type: 'geojson', data: empty},
+            records: {type: 'geojson', data: empty, cluster: true, clusterRadius: 42, clusterMaxZoom: 11}
           },
           layers: [
-            {id: 'earth', type: 'raster', source: 'tiles'},
+            {id: 'imagery', type: 'raster', source: 'imagery',
+              paint: {'raster-brightness-max': 0.8, 'raster-saturation': -0.25, 'raster-contrast': 0.1}},
+            {id: 'labels', type: 'raster', source: 'labels', minzoom: 3, paint: {'raster-opacity': 0.9}},
             {id: 'heat', type: 'heatmap', source: 'density',
-              paint: {'heatmap-weight': ['get', 'weight'], 'heatmap-opacity': 0.65}},
-            {id: 'lines', type: 'line', source: 'records', filter: ['!=', ['geometry-type'], 'Point'],
+              paint: {'heatmap-weight': ['get', 'weight'], 'heatmap-opacity': 0.6,
+                'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'],
+                  0, 'rgba(200,148,58,0)', 0.3, 'rgba(200,148,58,0.35)', 0.6, 'rgba(230,120,50,0.6)', 1, 'rgba(192,57,43,0.85)']}},
+            {id: 'lines', type: 'line', source: 'shapes',
               paint: {'line-color': ['get', 'color'], 'line-width': 2}},
-            {id: 'pins', type: 'circle', source: 'records', filter: ['==', ['geometry-type'], 'Point'],
-              paint: {'circle-color': ['get', 'color'], 'circle-radius': 6,
-                'circle-stroke-color': '#172630', 'circle-stroke-width': 1.5}}
-          ]}
+            {id: 'cluster-glow', type: 'circle', source: 'records', filter: ['has', 'point_count'],
+              paint: {'circle-color': '#c8943a', 'circle-opacity': 0.25, 'circle-blur': 0.7,
+                'circle-radius': ['step', ['get', 'point_count'], 26, 5, 32, 15, 40]}},
+            {id: 'clusters', type: 'circle', source: 'records', filter: ['has', 'point_count'],
+              paint: {'circle-color': '#c8943a', 'circle-stroke-width': 2, 'circle-stroke-color': '#fff0d2',
+                'circle-radius': ['step', ['get', 'point_count'], 13, 5, 17, 15, 22]}},
+            {id: 'cluster-count', type: 'symbol', source: 'records', filter: ['has', 'point_count'],
+              layout: {'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Open Sans Semibold'],
+                'text-size': 12, 'text-allow-overlap': true},
+              paint: {'text-color': '#0b1117'}},
+            {id: 'pin-glow', type: 'circle', source: 'records', filter: ['!', ['has', 'point_count']],
+              paint: {'circle-color': ['get', 'color'], 'circle-opacity': 0.3, 'circle-blur': 0.8,
+                'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 9, 6, 14, 12, 20]}},
+            {id: 'pins', type: 'circle', source: 'records', filter: ['!', ['has', 'point_count']],
+              paint: {'circle-color': ['get', 'color'], 'circle-stroke-color': '#f4f8fa', 'circle-stroke-width': 1.5,
+                'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 4, 6, 6, 12, 9]}}
+          ]
+        }
       });
-      globe.addControl(new maplibregl.NavigationControl(), 'top-right');
-      globe.once('style.load', () => {
-        globe.setProjection({type: 'globe'});
-        ready = true;
-        update();
-      });
-      globe.on('click', select);
-      globe.on('mouseenter', 'pins', () => { globe.getCanvas().style.cursor = 'pointer'; });
-      globe.on('mouseleave', 'pins', () => { globe.getCanvas().style.cursor = ''; });
-      map.on('layeradd layerremove overlayadd overlayremove', schedule);
-      options.watch?.(schedule, true);
-    } catch {
+    } catch (e) {
+      globe = null;
+      status.textContent = 'Globe unavailable. Check WebGL support.';
+      return;
+    }
+    globe.addControl(new maplibregl.NavigationControl({visualizePitch: true}), 'bottom-left');
+    globe.on('style.load', function () {
+      try { globe.setProjection({type: 'globe'}); } catch (e) {}
+      try {
+        globe.setSky({'sky-color': '#1b3a52', 'horizon-color': '#4a86b0', 'sky-horizon-blend': 0.5,
+          'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0]});
+      } catch (e) {}
+      ready = true;
+      update();
+      fly(true);
+    });
+    popup = new maplibregl.Popup({closeButton: false, closeOnClick: false, offset: 14, className: 'fg-popup'});
+    globe.on('click', onClick);
+    ['pins', 'clusters'].forEach(function (layer) {
+      globe.on('mouseenter', layer, function () { globe.getCanvas().style.cursor = 'pointer'; });
+      globe.on('mouseleave', layer, function () { globe.getCanvas().style.cursor = ''; });
+    });
+    globe.on('mousemove', 'pins', function (e) {
+      const f = e.features && e.features[0];
+      if (!f) return;
+      const node = document.createElement('div');
+      node.textContent = f.properties.title;
+      popup.setLngLat(f.geometry.coordinates).setDOMContent(node).addTo(globe);
+    });
+    globe.on('mouseleave', 'pins', function () { popup.remove(); });
+  }
+
+  async function open() {
+    opened = true;
+    wrap.style.display = 'block';
+    setButton(true);
+    if (options.watch) options.watch(schedule, true);
+    status.textContent = globe ? '' : 'Loading globe...';
+    try {
+      await loadLibrary();
+      if (!opened) return;
+      if (!globe) build();
+      else { globe.resize(); update(); fly(false); }
+    } catch (e) {
       status.textContent = 'Globe unavailable. Check your connection and WebGL support.';
     }
-  };
-  dialog.addEventListener('close', () => {
-    map.off('layeradd layerremove overlayadd overlayremove', schedule);
-    options.watch?.(schedule, false);
-    cancelAnimationFrame(frame);
-    frame = 0;
-    ready = false;
-    globe?.remove();
-    globe = null;
-    records = [];
-    selection.hidden = true;
-  });
+  }
+
+  function close() {
+    opened = false;
+    if (frame) { cancelAnimationFrame(frame); frame = 0; }
+    if (options.watch) options.watch(schedule, false);
+    if (popup) popup.remove();
+    pick.hidden = true;
+    if (globe && ready) {
+      const c = globe.getCenter();
+      map.setView([c.lat, c.lng], Math.min(Math.max(Math.round(globe.getZoom() + 1), 3), 18), {animate: false});
+    }
+    wrap.style.display = 'none';
+    setButton(false);
+    map.invalidateSize({pan: false});
+  }
+
+  function resetGlobe() {
+    if (!globe || !ready) return;
+    const box = map.getContainer().getBoundingClientRect();
+    const side = document.querySelector('.md-sidebar');
+    const ctrl = document.querySelector('.md-controls');
+    const phone = window.matchMedia('(max-width: 768px)').matches;
+    const left = Math.min(phone || !side ? 28 : side.getBoundingClientRect().right - box.left + 24, box.width * 0.35);
+    const right = Math.min(ctrl ? box.right - ctrl.getBoundingClientRect().left + 24 : 28, box.width * 0.3);
+    const bounds = new maplibregl.LngLatBounds();
+    records.forEach(function (r) { bounds.extend(r.coords); });
+    if (bounds.isEmpty()) { bounds.extend([16, -35]); bounds.extend([33, -22]); }
+    globe.fitBounds(bounds, {
+      padding: {top: Math.min(60, box.height * 0.2), bottom: Math.min(64, box.height * 0.2), left: left, right: right},
+      maxZoom: 8, pitch: 0, bearing: 0, duration: reduce ? 0 : 1200, essential: true
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!opened || !e.target.closest) return;
+    const btn = e.target.closest('#ctrl-reset, #ctrl-zoomin, #ctrl-zoomout');
+    if (!btn) return;
+    e.stopPropagation();
+    if (!globe || !ready) return;
+    if (btn.id === 'ctrl-reset') resetGlobe();
+    else if (btn.id === 'ctrl-zoomin') globe.zoomIn();
+    else globe.zoomOut();
+  }, true);
+  trigger.addEventListener('click', function () { if (opened) close(); else open(); });
 };
