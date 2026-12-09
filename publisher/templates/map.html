@@ -375,7 +375,9 @@
     white-space: nowrap;
     animation: ticker-scroll var(--ticker-speed, 45s) linear infinite;
   }
-  .md-ticker__track:hover .md-ticker__scroll {
+  .md-ticker__track:hover .md-ticker__scroll,
+  .md-ticker__track:focus-within .md-ticker__scroll,
+  .md-ticker__scroll.preview-open {
     animation-play-state: paused;
   }
   @keyframes ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
@@ -390,6 +392,19 @@
     text-decoration: none;
     cursor: pointer;
     transition: color var(--t-fast);
+  }
+  .ticker-preview {
+    position:absolute; z-index:750; bottom:28px; left:8px; box-sizing:border-box;
+    width:min(290px,calc(100% - 16px)); max-height:calc(100% - 100px); overflow:auto;
+    background:#0b1118; color:#cfdae5; border:1px solid #344451;
+    box-shadow:0 6px 24px #0009; border-radius:4px; padding:14px 36px 14px 14px;
+  }
+  .ticker-preview[hidden] { display:none; }
+  .ticker-preview__close { position:absolute; top:0; right:0; width:36px; height:36px;
+    background:transparent; border:0; color:#b6c9d7; cursor:pointer; font-size:1.2rem; }
+  @media (pointer:coarse) {
+    .ticker-preview { width:calc(100% - 16px); padding-right:46px; }
+    .ticker-preview__close { width:44px; height:44px; }
   }
   .md-ticker__item:hover { color: var(--accent-bright); }
   .md-ticker__sep {
@@ -2271,6 +2286,10 @@
   </div>
 
   {# ── Bottom ticker ──────────────────────────────────────────────────────── #}
+  <section id="ticker-preview" class="ticker-preview" aria-label="Headline preview" hidden>
+    <button type="button" class="ticker-preview__close" aria-label="Close headline preview">&times;</button>
+    <div class="ticker-preview__body"></div>
+  </section>
   <div class="md-ticker">
     <span class="md-ticker__badge"><span class="md-ticker__dot"></span> LATEST</span>
     <div class="md-ticker__track">
@@ -2279,7 +2298,7 @@
         {# Hand-checked pins open the event drawer (?signal=); others keep their old link. #}
         {# Full headline (they run to about 115 characters); only a runaway title is cut, at a word, with an ellipsis. #}
         {% for s in all_signals[:40] %}
-        {% if s.checked and s.lat is not none and s.lng is not none %}<a class="md-ticker__item" href="index.html?signal={{ s.signal_id[:8] }}" data-signal="{{ s.signal_id[:8] }}">{{ s.title|truncate(140, False, '…', 0) }}</a>{% else %}<a class="md-ticker__item" href="{% if s.article_slug %}articles/{{ s.article_slug }}.html{% else %}index.html{% endif %}">{{ s.title|truncate(140, False, '…', 0) }}</a>{% endif %}<span class="md-ticker__sep">&bull;</span>
+        {% if s.checked and s.lat is not none and s.lng is not none %}<a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" data-headline="{{ s.title }}" href="index.html?signal={{ s.signal_id[:8] }}" data-signal="{{ s.signal_id[:8] }}">{{ s.title|truncate(140, False, '…', 0) }}</a>{% else %}<a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" data-headline="{{ s.title }}" href="{% if s.article_slug %}articles/{{ s.article_slug }}.html{% else %}index.html{% endif %}">{{ s.title|truncate(140, False, '…', 0) }}</a>{% endif %}<span class="md-ticker__sep">&bull;</span>
         {% endfor %}
         {% for sponsor in sponsor_slots %}
         <span class="md-ticker__sponsor">
@@ -2289,7 +2308,7 @@
         <span class="md-ticker__sep">&bull;</span>
         {% endfor %}
         {% for s in all_signals[:40] %}
-        {% if s.checked and s.lat is not none and s.lng is not none %}<a class="md-ticker__item" href="index.html?signal={{ s.signal_id[:8] }}" data-signal="{{ s.signal_id[:8] }}" tabindex="-1">{{ s.title|truncate(140, False, '…', 0) }}</a>{% else %}<a class="md-ticker__item" href="{% if s.article_slug %}articles/{{ s.article_slug }}.html{% else %}index.html{% endif %}">{{ s.title|truncate(140, False, '…', 0) }}</a>{% endif %}<span class="md-ticker__sep">&bull;</span>
+        {% if s.checked and s.lat is not none and s.lng is not none %}<a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" data-headline="{{ s.title }}" href="index.html?signal={{ s.signal_id[:8] }}" data-signal="{{ s.signal_id[:8] }}" tabindex="-1">{{ s.title|truncate(140, False, '…', 0) }}</a>{% else %}<a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" data-headline="{{ s.title }}" href="{% if s.article_slug %}articles/{{ s.article_slug }}.html{% else %}index.html{% endif %}">{{ s.title|truncate(140, False, '…', 0) }}</a>{% endif %}<span class="md-ticker__sep">&bull;</span>
         {% endfor %}
         {% for sponsor in sponsor_slots %}
         <span class="md-ticker__sponsor">
@@ -5096,14 +5115,86 @@
   });
 
   /* ── Ticker: hand-checked items open the drawer ──────────────────────────────── */
-  var tickerEl = document.getElementById('ticker-scroll');
-  if (tickerEl) {
-    tickerEl.addEventListener('click', function (e) {
-      var a = e.target.closest ? e.target.closest('a[data-signal]') : null;
-      if (!a) return;
-      if (openAnySignal(a.getAttribute('data-signal'), { trigger: a })) e.preventDefault();
+  (function initTickerPreview() {
+    var strip = document.getElementById('ticker-scroll');
+    var tray = document.getElementById('ticker-preview');
+    if (!strip || !tray) return;
+    var body = tray.querySelector('.ticker-preview__body'), close = tray.querySelector('button');
+    var current = null, pinned = false, timer, leaveTimer, version = 0;
+    var hover = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+    function link(e) { return e.target.closest('a.md-ticker__item'); }
+    function hide(restore) {
+      clearTimeout(timer); clearTimeout(leaveTimer); ++version;
+      var prev = current;
+      if (prev) prev.setAttribute('aria-expanded','false');
+      current = null; pinned = false; tray.hidden = true; body.replaceChildren();
+      strip.classList.remove('preview-open');
+      if (restore && prev) prev.focus({preventScroll:true});
+    }
+    function fallback(a) {
+      var title = document.createElement('div');
+      title.className = 'smap-popup__title'; title.textContent = a.dataset.headline || a.textContent;
+      body.replaceChildren(title);
+      if (a.dataset.signal || a.getAttribute('href') !== 'index.html') {
+        var more = document.createElement('a');
+        more.className = 'smap-popup__link'; more.href = a.href;
+        more.textContent = a.dataset.signal ? 'Open event' : 'Read article'; body.append(more);
+      }
+    }
+    function show(a, persistent) {
+      clearTimeout(timer); clearTimeout(leaveTimer);
+      if (a === current) { pinned = pinned || persistent; if (persistent) close.focus({preventScroll:true}); return; }
+      hide(false);
+      var token = version, sid = a.dataset.signal;
+      current = a; pinned = persistent;
+      strip.classList.add('preview-open'); a.setAttribute('aria-expanded','true');
+      tray.hidden = false;
+      var shell = tray.offsetParent || document.documentElement;
+      var rect = a.getBoundingClientRect(), origin = shell.getBoundingClientRect().left;
+      tray.style.left = Math.max(8,Math.min(shell.clientWidth-tray.offsetWidth-8, (rect.left+rect.right)/2-origin-tray.offsetWidth/2))+'px';
+      fallback(a);
+      if (persistent) close.focus({preventScroll:true});
+      if (!sid) return;
+      function paint(idx) {
+        if (token !== version || idx == null || !RAW[idx]) return;
+        body.innerHTML = buildPopup(RAW[idx]);
+        body.querySelector('[data-view-event]').onclick = function () {
+          hide(false); showSignal(idx,{trigger:a});
+        };
+      }
+      var idx = idxForSignal(sid);
+      if (idx != null) paint(idx);
+      else pinFromArchive(sid).then(paint).catch(function () { /* Keep the original event link. */ });
+    }
+    function leave() {
+      clearTimeout(timer); clearTimeout(leaveTimer);
+      if (!pinned) leaveTimer = setTimeout(function () { hide(false); },220);
+    }
+    strip.addEventListener('pointerover',function(e) {
+      var a = link(e);
+      if (!a || pinned || e.pointerType === 'touch' || !hover.matches || a.contains(e.relatedTarget)) return;
+      clearTimeout(timer); clearTimeout(leaveTimer);
+      timer = setTimeout(function () { show(a,false); },140);
     });
-  }
+    strip.addEventListener('pointerout',function(e) {
+      var a = link(e); if (a && !a.contains(e.relatedTarget)) leave();
+    });
+    tray.addEventListener('pointerenter',function(){ clearTimeout(leaveTimer); });
+    tray.addEventListener('pointerleave',leave);
+    tray.addEventListener('focusin',function(){ pinned = true; clearTimeout(leaveTimer); });
+    strip.addEventListener('click',function(e) {
+      var a = link(e);
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault(); show(a,true);
+    });
+    close.onclick = function () { hide(true); };
+    document.addEventListener('keydown',function(e) {
+      if (current && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); hide(pinned || tray.contains(document.activeElement)); }
+    },true);
+    document.addEventListener('pointerdown',function(e) {
+      if (current && !strip.contains(e.target) && !tray.contains(e.target)) hide(false);
+    },true);
+  })();
 
   /* ── Site search: a signal result opens its drawer without a reload ────── */
   // Returns true when the signal is a pin on this map and its drawer opened.
