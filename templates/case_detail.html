@@ -736,6 +736,7 @@
 
 {% block scripts %}
 {# CT-1: Register this case as the active focus context #}
+<style>.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }</style>
 <script>
 (function () {
   if (typeof setFocusCase === 'function') {
@@ -801,8 +802,8 @@
     });
 
     L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-      { attribution: '© OSM © CARTO', subdomains: 'abcd', maxZoom: 19, opacity: 0.85 }
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { attribution: '&copy; OpenStreetMap contributors', subdomains: 'abcd', maxZoom: 19, opacity: 0.85 }
     ).addTo(tacticalMap);
 
     tacticalCluster = L.markerClusterGroup({

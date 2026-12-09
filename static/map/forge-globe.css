@@ -30,3 +30,6 @@
 #open-globe[aria-pressed="true"] .fg-globe-icon { display: none; }
 #open-globe[aria-pressed="true"] .fg-map-icon { display: inline; }
 #open-globe .md-ctrl__svg { vertical-align: middle; }
+
+/* Workbench fix: MapLibre's stylesheet loads later and set position:relative, collapsing the surface to 0 height */
+.forge-globe-wrap .fg-surface { position: absolute; inset: 0; width: 100%; height: 100%; }
