@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Streaming preview · ForgeMap</title>
+<link rel="stylesheet" href="{{ url_for('admin.streaming_asset',asset='streaming.css') }}">
+<style>body{background:#081017;color:#deedf2;font:16px/1.5 system-ui;margin:1rem auto;padding:0 1rem;max-width:32rem}#fm-stream-close{display:none}a{color:#80e6d0}#panel-streaming{padding:1rem;border-radius:8px}</style></head>
+<body><p>Workbench preview · Saved lineup</p>{{ panel|safe }}
+<script src="{{ url_for('admin.streaming_asset',asset='streaming.js') }}"></script></body></html>

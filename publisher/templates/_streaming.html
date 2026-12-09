@@ -9,6 +9,7 @@
     <div id="fm-player"></div>
     <p id="fm-status" role="status"></p>
     <a id="fm-source" target="_blank" rel="noopener noreferrer" hidden>Open source ↗</a>
+    <script id="fm-catalog" type="application/json">{{ featured_streams|default([])|tojson }}</script>
     <h3>Featured streams</h3><div id="fm-featured"></div>
     <h3>My streams</h3><div id="fm-mine"></div>
     <button type="button" id="fm-add">+ Add stream</button>

@@ -239,6 +239,9 @@
           </a>
         </li>
         <li>
+          <a href="{{ url_for('admin.streaming') }}" class="{{ 'active' if request.endpoint == 'admin.streaming' }}"><span class="nav-icon" aria-hidden="true">◉</span> Streaming</a>
+        </li>
+        <li>
           <a href="{{ url_for('admin.admin', lens=lens) }}"
              class="{{ 'active' if request.endpoint == 'admin.admin' }}">
             <span class="nav-icon">⊞</span> Admin
