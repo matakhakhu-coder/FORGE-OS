@@ -1705,6 +1705,7 @@
   </div>
 
   {# ── Streams panel ──────────────────────────────────────────────────────── #}
+  {% include "_streaming.html" %}
   <div class="md-panel" id="panel-streams">
     <div class="md-panel__header">
       <div class="md-panel__dot" style="background:var(--global);"></div>
@@ -2163,6 +2164,7 @@
   <div class="md-controls">
     <button class="md-ctrl" id="open-globe" type="button" aria-pressed="false" aria-label="Open 3D globe" title="Open 3D globe"><span class="md-ctrl__icon" aria-hidden="true"><svg class="md-ctrl__svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><g class="fg-globe-icon"><circle cx="8" cy="8" r="6.5"/><ellipse cx="8" cy="8" rx="2.8" ry="6.5"/><path d="M1.5 8h13"/></g><g class="fg-map-icon"><path d="m1.5 4 4-2 5 2 4-2v10l-4 2-5-2-4 2zM5.5 2v10m5-8v10"/></g></svg></span><span class="md-ctrl__label"> Globe</span></button>
     <button class="md-ctrl" id="ac-home" type="button" hidden><span class="md-ctrl__icon">&#8962;</span> Home base</button>
+    <button class="md-ctrl" id="ctrl-streaming" type="button" aria-label="Streaming" title="Streaming" aria-controls="panel-streaming" aria-expanded="false"><span class="md-ctrl__icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="1.25"/><path d="M5 5a4.2 4.2 0 0 0 0 6m6-6a4.2 4.2 0 0 1 0 6M3 3a7 7 0 0 0 0 10M13 3a7 7 0 0 1 0 10"/></svg></span><span class="md-ctrl__label"> Streaming</span></button>
     <button class="md-ctrl" id="ctrl-filter" type="button" aria-label="Filter categories" title="Filter categories" aria-controls="panel-streams"><span class="md-ctrl__icon" aria-hidden="true">&#9701;</span><span class="md-ctrl__label"> Filter</span></button>
     <button class="md-ctrl" id="ctrl-zoomin" type="button" aria-label="Zoom in" title="Zoom in"><span class="md-ctrl__icon" aria-hidden="true">+</span><span class="md-ctrl__label"> Zoom In</span></button>
     <button class="md-ctrl" id="ctrl-zoomout" type="button" aria-label="Zoom out" title="Zoom out"><span class="md-ctrl__icon" aria-hidden="true">&minus;</span><span class="md-ctrl__label"> Zoom Out</span></button>
@@ -2313,6 +2315,8 @@
         crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 {%- endif %}
 <link rel="stylesheet" href="static/css/forge-globe.css">
+<link rel="stylesheet" href="static/css/streaming.css">
+<script src="static/js/streaming.js" defer></script>
 <script src="static/js/forge-globe.js"></script>
 <script src="static/js/forge-pins.js"></script>
 <script src="static/js/area-check.js"></script>

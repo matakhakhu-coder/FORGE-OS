@@ -1,0 +1,40 @@
+// Run with Node.js and jsdom available on the module search path.
+// The real template and panel routing are used. Media and network are stubbed.
+const { JSDOM } = require('jsdom');
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
+const root = path.resolve(__dirname, '../..');
+const html = execFileSync('python', [path.join(__dirname, 'streaming_fixture.py')], {encoding:'utf8'});
+const dom = new JSDOM(html, {url:'https://forgemap.test/?panel=streaming', runScripts:'outside-only'});
+const w = dom.window, d = w.document, $ = id => d.getElementById(id);
+const router = html.slice(html.indexOf('var activePanel = null;'), html.indexOf('/*', html.indexOf("openPanel(pill.dataset.panel)")));
+const deep = html.match(/var p = new URLSearchParams\(window.location.search\)[\s\S]*?openPanel\(p\);/)[0];
+w.eval("var drawerIdx=null,areaUI=null;"+router+deep);
+w.Element.prototype.scrollIntoView = () => {};
+w.HTMLMediaElement.prototype.play = () => Promise.resolve();
+w.HTMLMediaElement.prototype.pause = w.HTMLMediaElement.prototype.load = () => {};
+const init = () => w.eval(fs.readFileSync(path.join(root,'publisher/static/js/streaming.js'),'utf8'));
+const tick = () => new Promise(r => setTimeout(r,0));
+(async () => {
+ init(); assert.equal($('ctrl-streaming').getAttribute('aria-expanded'),'true');
+ assert.equal($('fm-player').childElementCount,0);
+ const rows = id => [...$(id).querySelectorAll('.fm-row')];
+ assert.equal(rows('fm-featured').length,2);
+ rows('fm-featured')[0].firstChild.click(); assert.ok($('fm-player').querySelector('audio'));
+ rows('fm-featured')[1].firstChild.click(); assert.ok($('fm-player').querySelector('iframe')); assert.equal($('fm-player').childElementCount,1);
+ $('fm-add').click();
+ const f=$('fm-form'); f.elements.name.value='<Safe text>'; f.elements.link.value='javascript:alert(1)';
+ const submit=()=>f.dispatchEvent(new w.Event('submit',{cancelable:true})); submit();
+ assert.ok($('fm-error').textContent); assert.equal(rows('fm-mine').length,0);
+ f.elements.link.value='https://example.test/feed.mp4'; submit(); assert.equal($('fm-player').firstChild.tagName,'VIDEO');
+ assert.equal(rows('fm-mine').length,1); assert.match(rows('fm-mine')[0].textContent,/<Safe text>/);
+ assert.equal($('fm-mine').querySelector('safe'),null);
+ init(); assert.equal(rows('fm-mine').length,1);
+ rows('fm-mine')[0].children[1].click(); f.elements.name.value='Renamed'; submit(); assert.equal($('fm-now').textContent,'Renamed');
+ $('fm-player').firstChild.dispatchEvent(new w.Event('error')); assert.match($('fm-status').textContent,/unavailable/);
+ w.openPanel('streams'); await tick(); assert.ok($('panel-streams').classList.contains('open')); assert.equal($('fm-player').childElementCount,0);
+ $('ctrl-streaming').click(); await tick(); rows('fm-mine')[0].lastChild.click(); assert.equal(rows('fm-mine').length,0);
+ $('fm-stream-close').click(); await tick(); assert.equal(d.activeElement,$('ctrl-streaming'));
+ console.log('PASS: rendered public map, deep link, catalog, player switch, validation, persistence, edit, remove, error, filter and close.');
+ dom.window.close();
+})().catch(err=>{console.error(err); process.exitCode=1});
