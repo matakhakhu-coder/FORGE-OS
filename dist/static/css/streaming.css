@@ -1,0 +1,23 @@
+#panel-streaming { background: #0c151c; }
+#panel-streaming .md-panel__dot { background: #67d8be; }
+#panel-streaming .md-panel__body { padding: 12px 16px; overflow-y: auto; }
+#panel-streaming h3 { color: #e0ecf2; font-size: .9rem; margin: 1rem 0 .5rem; }
+#panel-streaming h3:first-child { margin-top: 0; }
+#panel-streaming :is(p,small) { color: #b1c1ca; font-size: .8rem; }
+#panel-streaming p:empty { display: none; }
+#panel-streaming :is(video,iframe,audio) { display: block; width: 100%; border: 0; }
+#panel-streaming :is(video,iframe) { aspect-ratio: 16/9; background: #05080a; }
+#panel-streaming .fm-row { display: flex; gap: 4px; margin-bottom: 4px; }
+#panel-streaming .md-panel__body button, #panel-streaming input { border: 1px solid #37505c; border-radius: 4px; background: #14232d; color: #deedf2; padding: .55rem; font: inherit; }
+#panel-streaming .md-panel__body button { cursor: pointer; }
+#panel-streaming .fm-row button:first-child { flex: 1; text-align: left; overflow-wrap: anywhere; }
+#panel-streaming .fm-row small { display: block; }
+#panel-streaming button[aria-current=true], #ctrl-streaming[aria-expanded=true] { border-color: #67d8be; color: #80e6d0; }
+#panel-streaming a { color: #80e6d0; }
+#fm-form label { display: block; margin: .65rem 0; }
+#fm-form input { display: block; width: 100%; box-sizing: border-box; margin-top: .25rem; }
+#fm-form small { display: block; margin-bottom: .6rem; }
+#fm-error { color: #ffbb9c !important; }
+@media(max-width:768px) {
+  .signal-map-page #panel-streaming { top: auto; bottom: 30px; max-height: calc(100% - var(--map-header) - 40px); z-index: 600; }
+}
