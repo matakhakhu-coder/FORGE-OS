@@ -72,6 +72,7 @@
     border-color: var(--accent-muted);
     color: var(--accent-bright);
   }
+  .md-pill[aria-pressed="true"] { color: #8fbcd4; border-color: #8fbcd4; }
   .md-pill__icon { margin-right: var(--sp-2); }
 
   /* ── Overlay panels ─────────────────────────────────────────────────────── */
@@ -294,7 +295,7 @@
   .coe-developing   { color: var(--infra); border-color: rgba(41,128,185,0.3); }
   .coe-preliminary  { color: var(--text-dim); border-color: var(--border-dim); }
 
-  /* ── Right controls ─────────────────────────────────────────────────────── */
+  /* ── Map layer controls ──────────────────────────────────────────────────── */
   .md-controls {
     position: absolute;
     top: var(--sp-4); right: var(--sp-4);
@@ -429,6 +430,9 @@
     font-size: 10px;
   }
   #map .leaflet-control-attribution a { color: #a9bccb; }
+  .osm-station-icon { background: transparent; border: 0; }
+  .osm-station-icon svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.55)); }
+  .osm-station-cluster { display: flex; align-items: center; justify-content: center; border: 1px solid rgba(192,204,210,.65); border-radius: 50%; background: rgba(58,76,88,.78); color: #eef2f4; font: 500 11px var(--font-mono); box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 
   /* ── Signal dot (divIcon) ─────────────────────────────────────────────────
      The old pulse (recent pins with a gravity score, brightening the dot) is
@@ -1666,6 +1670,8 @@
     <button class="md-pill" data-panel="entities"><span class="md-pill__icon">&#9679;</span> Entities</button>
     <button class="md-pill" data-panel="watchlist"><span class="md-pill__icon">&#9733;</span> Watchlist</button>
     <button class="md-pill" data-panel="social" id="social-pill" style="display:none"><span class="md-pill__icon">&#9993;</span> Social</button>
+    <button class="md-pill" id="ctrl-stations" type="button" aria-pressed="false" aria-label="Toggle OpenStreetMap police station markers" title="OpenStreetMap police stations (ODbL)"><span class="md-pill__icon" aria-hidden="true">&#9733;</span> Stations</button>
+    <button class="md-pill" id="ctrl-streaming" type="button" aria-label="Streaming" title="Streaming" aria-controls="panel-streaming" aria-expanded="false"><span class="md-pill__icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="1.25"/><path d="M5 5a4.2 4.2 0 0 0 0 6m6-6a4.2 4.2 0 0 1 0 6M3 3a7 7 0 0 0 0 10M13 3a7 7 0 0 1 0 10"/></svg></span> Streaming</button>
   </nav>
 
   {# ── Wire panel ─────────────────────────────────────────────────────────── #}
@@ -2179,7 +2185,7 @@
   <div class="md-controls">
     <button class="md-ctrl" id="open-globe" type="button" aria-pressed="false" aria-label="Open 3D globe" title="Open 3D globe"><span class="md-ctrl__icon" aria-hidden="true"><svg class="md-ctrl__svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><g class="fg-globe-icon"><circle cx="8" cy="8" r="6.5"/><ellipse cx="8" cy="8" rx="2.8" ry="6.5"/><path d="M1.5 8h13"/></g><g class="fg-map-icon"><path d="m1.5 4 4-2 5 2 4-2v10l-4 2-5-2-4 2zM5.5 2v10m5-8v10"/></g></svg></span><span class="md-ctrl__label"> Globe</span></button>
     <button class="md-ctrl" id="ac-home" type="button" hidden><span class="md-ctrl__icon">&#8962;</span> Home base</button>
-    <button class="md-ctrl" id="ctrl-streaming" type="button" aria-label="Streaming" title="Streaming" aria-controls="panel-streaming" aria-expanded="false"><span class="md-ctrl__icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="1.25"/><path d="M5 5a4.2 4.2 0 0 0 0 6m6-6a4.2 4.2 0 0 1 0 6M3 3a7 7 0 0 0 0 10M13 3a7 7 0 0 1 0 10"/></svg></span><span class="md-ctrl__label"> Streaming</span></button>
+    
     <button class="md-ctrl" id="ctrl-filter" type="button" aria-label="Filter categories" title="Filter categories" aria-controls="panel-streams"><span class="md-ctrl__icon" aria-hidden="true">&#9701;</span><span class="md-ctrl__label"> Filter</span></button>
     <button class="md-ctrl" id="ctrl-zoomin" type="button" aria-label="Zoom in" title="Zoom in"><span class="md-ctrl__icon" aria-hidden="true">+</span><span class="md-ctrl__label"> Zoom In</span></button>
     <button class="md-ctrl" id="ctrl-zoomout" type="button" aria-label="Zoom out" title="Zoom out"><span class="md-ctrl__icon" aria-hidden="true">&minus;</span><span class="md-ctrl__label"> Zoom Out</span></button>
@@ -2226,6 +2232,11 @@
       <section class="sd-section" id="sd-where-wrap" hidden>
         <h3 class="sd-label">Where the pin is</h3>
         <p class="sd-where" id="sd-where"></p>
+      </section>
+      <section class="sd-section" id="sd-station-wrap" hidden>
+        <h3 class="sd-label">Nearest mapped police station</h3>
+        <p class="sd-station" id="sd-station"></p>
+        <p class="sd-prov-note">Calculated as the nearest mapped OpenStreetMap station to this pin’s map point (its Voronoi area). This is not a SAPS precinct or evidence that the station handled the incident.</p>
       </section>
       <section class="sd-section" id="sd-diff-wrap" hidden>
         <h3 class="sd-label">Where the reports differ</h3>
@@ -2351,6 +2362,8 @@
   var HOME_CENTER = [-28.5, 25];
   var HOME_ZOOM = 5;
   var map = L.map('map', { zoomControl: false }).setView(HOME_CENTER, HOME_ZOOM);
+  map.createPane('osmStationPane');
+  map.getPane('osmStationPane').style.zIndex = 590;
   // Dynamic browser chrome and orientation can change the available map area.
   // Resize its canvas without resetting a user's pan or zoom.
   if (window.ResizeObserver) {
@@ -2435,6 +2448,21 @@
      ══════════════════════════════════════════════════════════════════════════ */
   var RAW = {{ markers | tojson }};
   var allMarkerLayers = []; // { layer, stream, lat, lng, idx }
+  var stationLayer = L.markerClusterGroup({
+    clusterPane: 'osmStationPane',
+    maxClusterRadius: 42,
+    disableClusteringAtZoom: 11,
+    spiderfyOnMaxZoom: true,
+    showCoverageOnHover: false,
+    iconCreateFunction: function (cluster) {
+      return L.divIcon({ className: 'osm-station-cluster', html: '<span>' + cluster.getChildCount() + '</span>', iconSize: [28, 28] });
+    },
+  });
+  var stationFeatures = [];
+  var stationMarkersById = Object.create(null);
+  var activeStationId = null;
+  var stationDataState = 'idle';
+  var stationLoadPromise = null;
 
   // MarkerClusterGroup — handles numbered bubbles, zoom-to-spread, spiderfy
   var clusterGroup = L.markerClusterGroup({
@@ -2466,6 +2494,115 @@
   var idxById = {};       // full signal id (lower case) -> RAW index with a marker
   var idxByShort = {};    // first 8 characters -> the first such RAW index
   var drawerIdx = null;   // RAW index shown in the event drawer, or null
+
+  function stationIcon(active) {
+    var fill = active ? '#d0ad67' : '#617887';
+    var stroke = active ? '#f2e5c5' : '#c0ccd2';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="17" viewBox="0 0 20 22">' +
+      '<path d="M10 1.5 18 4v6.2c0 4.5-3.1 7.8-8 10.4C5.1 18 2 14.7 2 10.2V4z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.4"/>' +
+      '<path d="m10 5 1.2 3 3.2.2-2.5 2 0.8 3.1-2.7-1.8-2.7 1.8 0.8-3.1-2.5-2 3.2-.2z" fill="#fff"/>' +
+      '</svg>';
+    return L.divIcon({ className: 'osm-station-icon', html: svg, iconSize: [15, 17], iconAnchor: [7, 15], popupAnchor: [0, -14] });
+  }
+
+  function buildStationLayer(doc) {
+    stationFeatures = (doc && Array.isArray(doc.features)) ? doc.features : [];
+    stationFeatures.forEach(function (feature) {
+      var p = feature.properties || {};
+      var c = feature.geometry && feature.geometry.coordinates;
+      if (!c || c.length < 2 || !p.osm_id) return;
+      var name = String(p.name || '').trim();
+      if (!name) return;
+      var marker = L.marker([c[1], c[0]], {
+        pane: 'osmStationPane',
+        icon: stationIcon(p.osm_id === activeStationId),
+        title: name,
+        keyboard: true,
+        opacity: p.osm_id === activeStationId ? 1 : 0.62,
+      });
+      var popup = document.createElement('div');
+      var heading = document.createElement('strong');
+      heading.textContent = name;
+      popup.appendChild(heading);
+      popup.appendChild(el('div', null, 'Location from OpenStreetMap; it may be out of date.'));
+      var snapshotDate = doc.source_timestamp ? new Date(doc.source_timestamp) : null;
+      var snapshotLabel = snapshotDate && !isNaN(snapshotDate.getTime())
+        ? snapshotDate.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
+        : 'date unavailable';
+      popup.appendChild(el('div', null, 'OSM snapshot: ' + snapshotLabel));
+      popup.appendChild(el('div', null, 'Last verified by FORGE: not independently verified.'));
+      var link = document.createElement('a');
+      link.href = 'https://www.openstreetmap.org/' + p.osm_id;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'View OpenStreetMap feature';
+      popup.appendChild(link);
+      marker.bindPopup(popup, { maxWidth: 260 });
+      marker._forgeType = 'police_station';
+      marker._forgeOsmId = p.osm_id;
+      stationMarkersById[p.osm_id] = marker;
+      stationLayer.addLayer(marker);
+    });
+    stationDataState = stationFeatures.length ? 'ready' : 'empty';
+    map.attributionControl.addAttribution(
+      'Police station data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="license noopener">ODbL</a>'
+    );
+    if (drawerIdx !== null) {
+      var current = RAW[drawerIdx] || {};
+      var detail = detailCache[shortId(current)] || {};
+      var full = Object.assign({}, current, detail);
+      fillNearestStation(full);
+    }
+  }
+
+  function loadStationLayer() {
+    if (stationDataState === 'ready') return Promise.resolve();
+    if (stationLoadPromise) return stationLoadPromise;
+    stationDataState = 'loading';
+    stationLoadPromise = fetch('osm/police-stations.geojson', { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(buildStationLayer)
+      .then(function () { stationDataState = 'ready'; })
+      .catch(function (err) { stationDataState = 'failed'; stationLoadPromise = null; throw err; });
+    return stationLoadPromise;
+  }
+
+  function setActiveStation(osmId) {
+    if (activeStationId && stationMarkersById[activeStationId]) {
+      stationMarkersById[activeStationId].setIcon(stationIcon(false));
+      stationMarkersById[activeStationId].setOpacity(0.62);
+    }
+    activeStationId = osmId || null;
+    if (activeStationId && stationMarkersById[activeStationId]) {
+      stationMarkersById[activeStationId].setIcon(stationIcon(true));
+      stationMarkersById[activeStationId].setOpacity(1);
+    }
+  }
+
+  function fillNearestStation(pin) {
+    var wrap = document.getElementById('sd-station-wrap');
+    var box = document.getElementById('sd-station');
+    if (!wrap || !box) return;
+    box.textContent = '';
+    var station = pin && pin.nearest_station;
+    if (!station || !station.osm_id || !String(station.name || '').trim()) {
+      wrap.hidden = true;
+      setActiveStation(null);
+      return;
+    }
+    var row = el('p', null);
+    var strong = el('strong', null, String(station.name).trim());
+    row.appendChild(strong);
+    row.appendChild(document.createTextNode(' · ' + Number(station.distance_km || 0).toFixed(1) + ' km from the mapped point'));
+    var link = el('a', null, 'OpenStreetMap feature ↗');
+    link.href = 'https://www.openstreetmap.org/' + station.osm_id;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    box.appendChild(row);
+    box.appendChild(link);
+    wrap.hidden = false;
+    setActiveStation(station.osm_id);
+  }
 
 
   /* ── The 30-day live cut (time-aware pins, Batch 5) ──────────────────────
@@ -2635,12 +2772,16 @@
 
   map.addLayer(clusterGroup);
   attachForgeGlobe(map, {
-    color: marker => STREAM_COLOR[marker._forgeStream],
+    color: marker => marker._forgeType === 'police_station' ? '#39b9b5' : STREAM_COLOR[marker._forgeStream],
     activate: (marker, trigger) => {
       if (marker._forgeIdx != null) openDrawer(marker._forgeIdx, {trigger, pan: false});
+      else if (marker._forgeType === 'police_station') setActiveStation(marker._forgeOsmId);
       else marker.fire('click');
     },
-    watch: (refresh, on) => clusterGroup[on ? 'on' : 'off']('layeradd layerremove', refresh)
+    watch: (refresh, on) => {
+      clusterGroup[on ? 'on' : 'off']('layeradd layerremove', refresh);
+      stationLayer[on ? 'on' : 'off']('add remove', refresh);
+    }
   });
 
   // Parameterized overlay padding, not map bearing or a shifted canvas.
@@ -4005,7 +4146,7 @@
   };
 
   var DETAIL_SECTIONS = ['sd-where-wrap', 'sd-diff-wrap', 'sd-src-wrap', 'sd-lp-wrap', 'sd-prov-wrap',
-                         'sd-fact-wrap', 'sd-rel-wrap', 'sd-media-wrap', 'sd-more-wrap'];
+                         'sd-station-wrap', 'sd-fact-wrap', 'sd-rel-wrap', 'sd-media-wrap', 'sd-more-wrap'];
 
   // A pin past the live window says which month's archive it is from.
   function syncArchiveNote(m) {
@@ -4181,6 +4322,7 @@
 
     document.getElementById('sd-where').textContent = m.location_note || '';
     section('sd-where-wrap', !!m.location_note);
+    fillNearestStation(m);
 
     var diff = document.getElementById('sd-diff');
     diff.textContent = '';
@@ -4398,6 +4540,7 @@
     if (drawerIdx === null) return;
     closeExtGate({ restoreFocus: false });
     markSelected(drawerIdx, false);
+    setActiveStation(null);
     drawerIdx = null;
     if (pinsHeldBack()) refreshPins();
     if (areaUI) areaUI.onDrawer();
@@ -5383,6 +5526,23 @@
   }
 
   /* ── Right controls ─────────────────────────────────────────────────────── */
+  var stationToggle = document.getElementById('ctrl-stations');
+  stationToggle.addEventListener('click', function () {
+    var visible = stationToggle.getAttribute('aria-pressed') === 'true';
+    if (visible) {
+      map.removeLayer(stationLayer);
+      stationToggle.setAttribute('aria-pressed', 'false');
+      stationToggle.title = 'OpenStreetMap police stations (ODbL)';
+      return;
+    }
+    stationToggle.setAttribute('aria-pressed', 'true');
+    loadStationLayer().then(function () {
+      if (stationToggle.getAttribute('aria-pressed') === 'true') map.addLayer(stationLayer);
+    }).catch(function () {
+      stationToggle.setAttribute('aria-pressed', 'false');
+      stationToggle.title = 'Station data could not load. Activate to retry.';
+    });
+  });
   document.getElementById('ctrl-zoomin').addEventListener('click', function () { map.zoomIn(); });
   document.getElementById('ctrl-zoomout').addEventListener('click', function () { map.zoomOut(); });
   document.getElementById('ctrl-reset').addEventListener('click', function () {

@@ -49,6 +49,7 @@
   searchButton.addEventListener('click', function () { if (toggle(searchButton, search, 'map-search-open')) input.focus(); });
   sidebar.addEventListener('click', function (e) {
     if (e.target.closest('[data-panel]') && window.matchMedia('(max-width: 768px)').matches) { closeAll(); tools.focus(); }
+    if (e.target.closest('#ctrl-stations, #ctrl-streaming') && window.matchMedia('(max-width: 768px)').matches) { closeAll(); tools.focus(); }
   });
   nav.addEventListener('click', function (e) { if (e.target.closest('a, #settings-toggle')) closeAll(); });
   document.addEventListener('click', function (e) { if (!header.contains(e.target) && !sidebar.contains(e.target)) closeAll(); });

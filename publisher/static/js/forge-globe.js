@@ -63,12 +63,15 @@ window.attachForgeGlobe = function (map, options) {
 
   function update() {
     if (!globe || !ready || !opened) return;
-    const pins = [], shapes = [], heat = [];
+    const pins = [], stationPins = [], shapes = [], heat = [];
     records = [];
-    function pin(coords, title, color, activate) {
-      const id = records.push({title: title || 'Map location', coords: coords, activate: activate}) - 1;
-      pins.push({type: 'Feature', geometry: {type: 'Point', coordinates: coords},
-        properties: {id: id, color: color || '#e1a953', title: title || 'Map location'}});
+    function pin(coords, title, color, activate, kind) {
+      const isStation = kind === 'station';
+      const label = isStation ? 'Police station · ' + (title || 'Unnamed mapped facility') : (title || 'Map location');
+      const id = records.push({title: label, coords: coords, activate: activate}) - 1;
+      const feature = {type: 'Feature', geometry: {type: 'Point', coordinates: coords},
+        properties: {id: id, color: color || '#e1a953', title: label, kind: isStation ? 'station' : 'event'}};
+      (isStation ? stationPins : pins).push(feature);
     }
     const markers = new Set();
     map.eachLayer(function (layer) {
@@ -110,15 +113,18 @@ window.attachForgeGlobe = function (map, options) {
     markers.forEach(function (marker) {
       if (options.skip && options.skip(marker)) return;
       const point = marker.getLatLng();
+      const isStation = marker._forgeType === 'police_station';
       pin([point.lng, point.lat], marker.options.title,
         options.color ? options.color(marker) : null,
-        options.activate ? function () { options.activate(marker, trigger); } : null);
+        options.activate ? function () { options.activate(marker, trigger); } : null,
+        isStation ? 'station' : 'event');
     });
     if (options.extra) options.extra(pin);
     globe.getSource('density').setData({type: 'FeatureCollection', features: heat});
     globe.getSource('shapes').setData({type: 'FeatureCollection', features: shapes});
     globe.getSource('records').setData({type: 'FeatureCollection', features: pins});
-    status.textContent = pins.length + (pins.length === 1 ? ' pin' : ' pins');
+    globe.getSource('stations').setData({type: 'FeatureCollection', features: stationPins});
+    status.textContent = pins.length + ' events · ' + stationPins.length + ' stations';
     pick.hidden = true;
   }
 
@@ -136,11 +142,12 @@ window.attachForgeGlobe = function (map, options) {
   }
 
   function onClick(e) {
-    const hit = globe.queryRenderedFeatures(e.point, {layers: ['clusters', 'pins']});
+    const hit = globe.queryRenderedFeatures(e.point, {layers: ['clusters', 'pins', 'station-clusters', 'station-pins']});
     if (!hit.length) { pick.hidden = true; return; }
     const cl = hit.find(function (h) { return h.properties.cluster; });
     if (cl) {
-      globe.getSource('records').getClusterExpansionZoom(cl.properties.cluster_id).then(function (z) {
+      const source = cl.layer.id === 'station-clusters' ? 'stations' : 'records';
+      globe.getSource(source).getClusterExpansionZoom(cl.properties.cluster_id).then(function (z) {
         globe.easeTo({center: cl.geometry.coordinates, zoom: z + 0.4, duration: reduce ? 0 : 700});
       });
       return;
@@ -165,7 +172,8 @@ window.attachForgeGlobe = function (map, options) {
     const empty = {type: 'FeatureCollection', features: []};
     try {
       globe = new maplibregl.Map({
-        container: surface, center: [24, -29], zoom: 1.1, maxZoom: 17, attributionControl: {compact: true},
+        container: surface, center: [24, -29], zoom: 1.1, maxZoom: 17,
+        attributionControl: {compact: true, customAttribution: 'Police station data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="license noopener">ODbL</a>'},
         style: {
           version: 8,
           projection: {type: 'globe'},
@@ -179,7 +187,8 @@ window.attachForgeGlobe = function (map, options) {
               attribution: 'Labels &copy; Esri'},
             density: {type: 'geojson', data: empty},
             shapes: {type: 'geojson', data: empty},
-            records: {type: 'geojson', data: empty, cluster: true, clusterRadius: 42, clusterMaxZoom: 11}
+            records: {type: 'geojson', data: empty, cluster: true, clusterRadius: 42, clusterMaxZoom: 11},
+            stations: {type: 'geojson', data: empty, cluster: true, clusterRadius: 42, clusterMaxZoom: 11}
           },
           layers: [
             {id: 'imagery', type: 'raster', source: 'imagery',
@@ -191,6 +200,26 @@ window.attachForgeGlobe = function (map, options) {
                   0, 'rgba(200,148,58,0)', 0.3, 'rgba(200,148,58,0.35)', 0.6, 'rgba(230,120,50,0.6)', 1, 'rgba(192,57,43,0.85)']}},
             {id: 'lines', type: 'line', source: 'shapes',
               paint: {'line-color': ['get', 'color'], 'line-width': 2}},
+            {id: 'station-cluster-glow', type: 'circle', source: 'stations', filter: ['has', 'point_count'],
+              paint: {'circle-color': '#269e9a', 'circle-opacity': 0.2, 'circle-blur': 0.65,
+                'circle-radius': ['step', ['get', 'point_count'], 21, 5, 27, 15, 34]}},
+            {id: 'station-clusters', type: 'circle', source: 'stations', filter: ['has', 'point_count'],
+              paint: {'circle-color': '#267f83', 'circle-stroke-width': 2, 'circle-stroke-color': '#d7ffff',
+                'circle-radius': ['step', ['get', 'point_count'], 12, 5, 16, 15, 21]}},
+            {id: 'station-cluster-count', type: 'symbol', source: 'stations', filter: ['has', 'point_count'],
+              layout: {'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Open Sans Semibold'],
+                'text-size': 11, 'text-allow-overlap': true},
+              paint: {'text-color': '#efffff'}},
+            {id: 'station-pin-glow', type: 'circle', source: 'stations', filter: ['!', ['has', 'point_count']],
+              paint: {'circle-color': '#39b9b5', 'circle-opacity': 0.28, 'circle-blur': 0.65,
+                'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 7, 6, 11, 12, 15]}},
+            {id: 'station-pins', type: 'circle', source: 'stations', filter: ['!', ['has', 'point_count']],
+              paint: {'circle-color': '#267f83', 'circle-stroke-color': '#d7ffff', 'circle-stroke-width': 1.5,
+                'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 4, 6, 6, 12, 8]}},
+            {id: 'station-symbol', type: 'symbol', source: 'stations', filter: ['!', ['has', 'point_count']],
+              layout: {'text-field': '★', 'text-font': ['Open Sans Semibold'], 'text-size': 10,
+                'text-allow-overlap': true, 'text-ignore-placement': true},
+              paint: {'text-color': '#f3ffff', 'text-halo-color': '#15575b', 'text-halo-width': 0.75}},
             {id: 'cluster-glow', type: 'circle', source: 'records', filter: ['has', 'point_count'],
               paint: {'circle-color': '#c8943a', 'circle-opacity': 0.25, 'circle-blur': 0.7,
                 'circle-radius': ['step', ['get', 'point_count'], 26, 5, 32, 15, 40]}},
@@ -228,18 +257,20 @@ window.attachForgeGlobe = function (map, options) {
     });
     popup = new maplibregl.Popup({closeButton: false, closeOnClick: false, offset: 14, className: 'fg-popup'});
     globe.on('click', onClick);
-    ['pins', 'clusters'].forEach(function (layer) {
+    ['pins', 'clusters', 'station-pins', 'station-clusters'].forEach(function (layer) {
       globe.on('mouseenter', layer, function () { globe.getCanvas().style.cursor = 'pointer'; });
       globe.on('mouseleave', layer, function () { globe.getCanvas().style.cursor = ''; });
     });
-    globe.on('mousemove', 'pins', function (e) {
-      const f = e.features && e.features[0];
-      if (!f) return;
-      const node = document.createElement('div');
-      node.textContent = f.properties.title;
-      popup.setLngLat(f.geometry.coordinates).setDOMContent(node).addTo(globe);
+    ['pins', 'station-pins'].forEach(function (layer) {
+      globe.on('mousemove', layer, function (e) {
+        const f = e.features && e.features[0];
+        if (!f) return;
+        const node = document.createElement('div');
+        node.textContent = f.properties.title;
+        popup.setLngLat(f.geometry.coordinates).setDOMContent(node).addTo(globe);
+      });
+      globe.on('mouseleave', layer, function () { popup.remove(); });
     });
-    globe.on('mouseleave', 'pins', function () { popup.remove(); });
   }
 
   async function open() {

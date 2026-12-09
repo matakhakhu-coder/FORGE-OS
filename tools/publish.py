@@ -1462,6 +1462,16 @@ def _build_dist(
     from tools import map_data
     n_details = map_data.write_pin_details(DIST, geo_signals)
 
+    # Open police-station reference layer (OSM/ODbL). Filter it to the
+    # country outline and keep only the station ID/name needed by the map.
+    from tools.osm_station_layer import enrich_pin_details, write_station_layer
+    n_stations, n_stations_outside, n_stations_unnamed = write_station_layer(DIST)
+    n_station_context = enrich_pin_details(DIST, geo_signals)
+    print(f"[publish] OSM stations: {n_stations} mapped points; "
+          f"{n_stations_outside} outside the South Africa outline and "
+          f"{n_stations_unnamed} unnamed points excluded")
+    print(f"[publish] OSM nearest-station context: {n_station_context} published pins matched")
+
     # Time-aware pins, Batch 4: every pin gets a permanent home in its
     # incident month (South African time), written to a content-hashed
     # GeoJSON file under dist/archive/ with an index of months and a
