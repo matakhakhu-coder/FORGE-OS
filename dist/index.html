@@ -1783,21 +1783,26 @@
   </div>
 
   
-<section class="md-panel" id="panel-streaming" aria-labelledby="fm-stream-title">
+<section class="md-panel md-panel--wide" id="panel-streaming" aria-labelledby="fm-stream-title">
   <header class="md-panel__header">
     <span class="md-panel__dot" aria-hidden="true"></span>
     <h2 class="md-panel__title" id="fm-stream-title">Streaming</h2>
     <button class="md-panel__close" type="button" aria-label="Close streaming" id="fm-stream-close">&#10005;</button>
   </header>
-  <div class="md-panel__body">
-    <h3 id="fm-now">Choose a stream</h3>
-    <div id="fm-player"></div>
-    <p id="fm-status" role="status"></p>
-    <a id="fm-source" target="_blank" rel="noopener noreferrer" hidden>Open source ↗</a>
+  <div class="md-panel__body md-panel__body--flush fm-layout">
+    <div class="fm-stage"><div id="fm-player"></div></div>
+    <div class="fm-now">
+      <h3 id="fm-now">Choose a stream</h3>
+      <p id="fm-status" role="status"></p>
+      <a id="fm-source" target="_blank" rel="noopener noreferrer" hidden>Open source &#8599;</a>
+    </div>
     <script id="fm-catalog" type="application/json">[{"detail": "Youtube live stream from SABC news", "link": "https://www.youtube.com/watch?v=HHd_pUp3yJU", "name": "Madlanga Commission of Inquiry Day 204 | 09 December 2026"}, {"detail": "Youtube . Africa", "link": "https://www.youtube.com/watch?v=NQjabLGdP5g", "name": "Africanews english live"}]</script>
-    <h3>Featured streams</h3><div id="fm-featured"></div>
-    <h3>My streams</h3><div id="fm-mine"></div>
-    <button type="button" id="fm-add">+ Add stream</button>
+    <div class="fm-strip">
+      <div id="fm-featured" class="fm-chips"></div>
+      <span class="fm-sep" aria-hidden="true"></span>
+      <div id="fm-mine" class="fm-chips"></div>
+      <button type="button" id="fm-add" class="fm-add">+ Add stream</button>
+    </div>
     <form id="fm-form" hidden>
       <label>Stream name<input name="name" required maxlength="90" autocomplete="off"></label>
       <label>Stream link<input name="link" type="url" required placeholder="https://" autocomplete="off"></label>
