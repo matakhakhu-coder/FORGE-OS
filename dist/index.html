@@ -370,7 +370,9 @@
     white-space: nowrap;
     animation: ticker-scroll var(--ticker-speed, 45s) linear infinite;
   }
-  .md-ticker__track:hover .md-ticker__scroll {
+  .md-ticker__track:hover .md-ticker__scroll,
+  .md-ticker__track:focus-within .md-ticker__scroll,
+  .md-ticker__scroll.preview-open {
     animation-play-state: paused;
   }
   @keyframes ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
@@ -385,6 +387,19 @@
     text-decoration: none;
     cursor: pointer;
     transition: color var(--t-fast);
+  }
+  .ticker-preview {
+    position:absolute; z-index:750; bottom:28px; left:8px; box-sizing:border-box;
+    width:min(290px,calc(100% - 16px)); max-height:calc(100% - 100px); overflow:auto;
+    background:#0b1118; color:#cfdae5; border:1px solid #344451;
+    box-shadow:0 6px 24px #0009; border-radius:4px; padding:14px 36px 14px 14px;
+  }
+  .ticker-preview[hidden] { display:none; }
+  .ticker-preview__close { position:absolute; top:0; right:0; width:36px; height:36px;
+    background:transparent; border:0; color:#b6c9d7; cursor:pointer; font-size:1.2rem; }
+  @media (pointer:coarse) {
+    .ticker-preview { width:calc(100% - 16px); padding-right:46px; }
+    .ticker-preview__close { width:44px; height:44px; }
   }
   .md-ticker__item:hover { color: var(--accent-bright); }
   .md-ticker__sep {
@@ -5806,6 +5821,10 @@
   </div>
 
   
+  <section id="ticker-preview" class="ticker-preview" aria-label="Headline preview" hidden>
+    <button type="button" class="ticker-preview__close" aria-label="Close headline preview">&times;</button>
+    <div class="ticker-preview__body"></div>
+  </section>
   <div class="md-ticker">
     <span class="md-ticker__badge"><span class="md-ticker__dot"></span> LATEST</span>
     <div class="md-ticker__track">
@@ -5814,85 +5833,85 @@
         
         
         
-        <a class="md-ticker__item" href="index.html?signal=6288fe1d" data-signal="6288fe1d">Ezimangweni, Amaoti, Inanda (map point approximate): three suspects shot dead in shootout with police, 25 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=6288fe1d" data-signal="6288fe1d">Ezimangweni, Amaoti, Inanda (map point approximate): three suspects shot dead in shootout with police, 25 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=3a5ae1c5" data-signal="3a5ae1c5">Bartholomew Street, St Montague Village, Lavender Hill (map point approximate): 16-year-old shot dead and 13-year-old wounded, 23 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=3a5ae1c5" data-signal="3a5ae1c5">Bartholomew Street, St Montague Village, Lavender Hill (map point approximate): 16-year-old shot dead and 13-year-old wounded, 23 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=667a57a3" data-signal="667a57a3">Hlobe Street, Greenpoint, Khayelitsha (map point approximate): four men shot dead and eight wounded in tavern shooting, 21 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=667a57a3" data-signal="667a57a3">Hlobe Street, Greenpoint, Khayelitsha (map point approximate): four men shot dead and eight wounded in tavern shooting, 21 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=134d8758" data-signal="134d8758">Outside Lingelethu West police station, Khayelitsha (map point approximate): man shot dead by off-duty constable after tavern quarrel, 20…</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=134d8758" data-signal="134d8758">Outside Lingelethu West police station, Khayelitsha (map point approximate): man shot dead by off-duty constable after tavern quarrel, 20…</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=ba6ad9f2" data-signal="ba6ad9f2">K-Section, Botshabelo (map point approximate): five women and a two-year-old boy shot dead at a home, 18 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=ba6ad9f2" data-signal="ba6ad9f2">K-Section, Botshabelo (map point approximate): five women and a two-year-old boy shot dead at a home, 18 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=57915f36" data-signal="57915f36">Lwandlana village, outside Mthatha (map point approximate): police sergeant shot dead during an operation, 17 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=57915f36" data-signal="57915f36">Lwandlana village, outside Mthatha (map point approximate): police sergeant shot dead during an operation, 17 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=c6ac1645" data-signal="c6ac1645">Jeffsville informal settlement, Atteridgeville (map point approximate): nine people shot dead inside a shack, night of 15 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=c6ac1645" data-signal="c6ac1645">Jeffsville informal settlement, Atteridgeville (map point approximate): nine people shot dead inside a shack, night of 15 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=60c95743" data-signal="60c95743">Mabane section, Sweetwaters, outside Pietermaritzburg (map point approximate): eight men shot dead inside a vehicle, night of 15 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=60c95743" data-signal="60c95743">Mabane section, Sweetwaters, outside Pietermaritzburg (map point approximate): eight men shot dead inside a vehicle, night of 15 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=ebe68606" data-signal="ebe68606">Old Musina Road outside Louis Trichardt (Makhado) (map point approximate): man found dead with his hands tied, 14 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=ebe68606" data-signal="ebe68606">Old Musina Road outside Louis Trichardt (Makhado) (map point approximate): man found dead with his hands tied, 14 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=1d1c6c14" data-signal="1d1c6c14">R33 towards Msinga, Greytown (map point approximate): station commander shot dead and two suspects killed in shootout after supermarket…</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=1d1c6c14" data-signal="1d1c6c14">R33 towards Msinga, Greytown (map point approximate): station commander shot dead and two suspects killed in shootout after supermarket…</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=942df37d" data-signal="942df37d">Graduate Street and Degree Close, Belhar: off-duty police constable shot dead, 11 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=942df37d" data-signal="942df37d">Graduate Street and Degree Close, Belhar: off-duty police constable shot dead, 11 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=62783dd6" data-signal="62783dd6">Boikhutso, Bushbuckridge (map point approximate): man, 57, shot dead outside a voting station, 5 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=62783dd6" data-signal="62783dd6">Boikhutso, Bushbuckridge (map point approximate): man, 57, shot dead outside a voting station, 5 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=e2fd6df1" data-signal="e2fd6df1">Nothintsila, Ngqeleni (map point approximate): police shoot dead three suspected extortionists, 2 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=e2fd6df1" data-signal="e2fd6df1">Nothintsila, Ngqeleni (map point approximate): police shoot dead three suspected extortionists, 2 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=087aa074" data-signal="087aa074">Witkoppen Road at the Braamfontein Spruit bridge, Paulshof/Fourways (approx.): car swept away by floodwater, driver rescued from a tree,…</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=087aa074" data-signal="087aa074">Witkoppen Road at the Braamfontein Spruit bridge, Paulshof/Fourways (approx.): car swept away by floodwater, driver rescued from a tree,…</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=84d9b687" data-signal="84d9b687">Nasrec Road, Riverlea (approx.): road collapses after heavy rain, closed between Main Reef Road and Dunlin Drive, 25 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=84d9b687" data-signal="84d9b687">Nasrec Road, Riverlea (approx.): road collapses after heavy rain, closed between Main Reef Road and Dunlin Drive, 25 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=96877bd0" data-signal="96877bd0">Dobsonville, Soweto (map point estimated): girl, 11, swept away by flash floodwater after school transport drop-off, 17 Nov; body…</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=96877bd0" data-signal="96877bd0">Dobsonville, Soweto (map point estimated): girl, 11, swept away by flash floodwater after school transport drop-off, 17 Nov; body…</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=e79e7810" data-signal="e79e7810">Madiba Park, Seshego (map point estimated): six armed men rob sleeping learners of 37 school tablets, 14 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=e79e7810" data-signal="e79e7810">Madiba Park, Seshego (map point estimated): six armed men rob sleeping learners of 37 school tablets, 14 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=c522699e" data-signal="c522699e">Flora Park, Polokwane (approx.): man stabbed to death in a park opposite a vote-counting station, 5 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=c522699e" data-signal="c522699e">Flora Park, Polokwane (approx.): man stabbed to death in a park opposite a vote-counting station, 5 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=6e0a60fb" data-signal="6e0a60fb">Palm taxi rank, Delft (approx.): two men wounded as shots fired at taxi rank; no arrests, 28 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=6e0a60fb" data-signal="6e0a60fb">Palm taxi rank, Delft (approx.): two men wounded as shots fired at taxi rank; no arrests, 28 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=2e14d317" data-signal="2e14d317">Palm taxi rank, Delft (approx.): two men shot dead and one wounded in suspected taxi-related shooting, 22 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=2e14d317" data-signal="2e14d317">Palm taxi rank, Delft (approx.): two men shot dead and one wounded in suspected taxi-related shooting, 22 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=64649653" data-signal="64649653">Kloof Gold Mine hostel, Westonaria (map point estimated): two arrested, three AK-47s and an R5 rifle seized from illegal miners, 28 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=64649653" data-signal="64649653">Kloof Gold Mine hostel, Westonaria (map point estimated): two arrested, three AK-47s and an R5 rifle seized from illegal miners, 28 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=97b63775" data-signal="97b63775">Esangweni taxi rank, Tembisa (approx.): taxi driver shot dead and two wounded by gunmen; no arrests, 27 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=97b63775" data-signal="97b63775">Esangweni taxi rank, Tembisa (approx.): taxi driver shot dead and two wounded by gunmen; no arrests, 27 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=1d4bd77f" data-signal="1d4bd77f">Taylor Park, Zamdela, Sasolburg (approx.): DA ward 14 candidate Thulani Mbana shot dead at his home, 26 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=1d4bd77f" data-signal="1d4bd77f">Taylor Park, Zamdela, Sasolburg (approx.): DA ward 14 candidate Thulani Mbana shot dead at his home, 26 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=bceb3bc0" data-signal="bceb3bc0">Currieskamp, Keimoes (map point estimated): missing woman, 44, found in a shallow grave; man, 32, arrested, found 25 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=bceb3bc0" data-signal="bceb3bc0">Currieskamp, Keimoes (map point estimated): missing woman, 44, found in a shallow grave; man, 32, arrested, found 25 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=95842808" data-signal="95842808">Meqheleng, Ficksburg (approx.): Mophinia Molise, 49, found dead in a yard; man, 22, charged with murder and rape, 25 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=95842808" data-signal="95842808">Meqheleng, Ficksburg (approx.): Mophinia Molise, 49, found dead in a yard; man, 22, charged with murder and rape, 25 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=55bc58e1" data-signal="55bc58e1">Strandbrook, Brookdale, Phoenix (approx.): man stabbed to death by three men on his way to a tuck shop; security-company account, 28 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=55bc58e1" data-signal="55bc58e1">Strandbrook, Brookdale, Phoenix (approx.): man stabbed to death by three men on his way to a tuck shop; security-company account, 28 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=8c2de9ee" data-signal="8c2de9ee">Sbumbu Road, Amaoti, Inanda (map point estimated): two men shot dead, one wounded by two gunmen; murder cases, suspects sought, 25 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=8c2de9ee" data-signal="8c2de9ee">Sbumbu Road, Amaoti, Inanda (map point estimated): two men shot dead, one wounded by two gunmen; murder cases, suspects sought, 25 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=c9697dcd" data-signal="c9697dcd">Dr Pixley kaSeme Street, Durban CBD (approx.): immigrant man beaten to death by about 50 people in anti-immigrant march, 22 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=c9697dcd" data-signal="c9697dcd">Dr Pixley kaSeme Street, Durban CBD (approx.): immigrant man beaten to death by about 50 people in anti-immigrant march, 22 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=6515ee45" data-signal="6515ee45">Wilgehof, Bloemfontein (approx.): man, 57, allegedly fired at an 18-year-old and missed, then died; attempted murder case, inquest, 21 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=6515ee45" data-signal="6515ee45">Wilgehof, Bloemfontein (approx.): man, 57, allegedly fired at an 18-year-old and missed, then died; attempted murder case, inquest, 21 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=ef642f04" data-signal="ef642f04">Bochabela, Bloemfontein (approx.): the Lekone twins, owners of Ekhayeni Lounge, shot dead in their vehicle; no arrest, 21 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=ef642f04" data-signal="ef642f04">Bochabela, Bloemfontein (approx.): the Lekone twins, owners of Ekhayeni Lounge, shot dead in their vehicle; no arrest, 21 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=15c9b98d" data-signal="15c9b98d">Phase 7, Bloemfontein (approx.): man, 31, kidnapped and stabbed to death; five arrested, 4 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=15c9b98d" data-signal="15c9b98d">Phase 7, Bloemfontein (approx.): man, 31, kidnapped and stabbed to death; five arrested, 4 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=931b443f" data-signal="931b443f">Beitbridge border post (approx.): North West businessman charged 21 Oct as co-accused over two Absa-financed cars intercepted in Jul</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=931b443f" data-signal="931b443f">Beitbridge border post (approx.): North West businessman charged 21 Oct as co-accused over two Absa-financed cars intercepted in Jul</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=f57ecd7b" data-signal="f57ecd7b">Musina (map point estimated): one arrested over R1.5m in illicit cigarettes; police allege a syndicate, leader at large, 19 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=f57ecd7b" data-signal="f57ecd7b">Musina (map point estimated): one arrested over R1.5m in illicit cigarettes; police allege a syndicate, leader at large, 19 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=b66b55ca" data-signal="b66b55ca">Matswale Phase 12, Musina (map point estimated): liquor store owner, 37, shot dead in his store; no arrest, 16 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=b66b55ca" data-signal="b66b55ca">Matswale Phase 12, Musina (map point estimated): liquor store owner, 37, shot dead in his store; no arrest, 16 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=42598400" data-signal="42598400">Neltox, Tshamutumbu police area (map point estimated): man shot dead after exchange of fire with SANDF patrol; police investigating, 11 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=42598400" data-signal="42598400">Neltox, Tshamutumbu police area (map point estimated): man shot dead after exchange of fire with SANDF patrol; police investigating, 11 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=befc9ba6" data-signal="befc9ba6">Polokwane International Airport: five airport police accused, arrested from 19 Oct, over 46 undocumented nationals who vanished in Apr 2025</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=befc9ba6" data-signal="befc9ba6">Polokwane International Airport: five airport police accused, arrested from 19 Oct, over 46 undocumented nationals who vanished in Apr 2025</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=09124894" data-signal="09124894">Seshego (map point estimated): 43 learners from one school taken to hospital with stomach illness, reported 16 Oct; cause not confirmed</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=09124894" data-signal="09124894">Seshego (map point estimated): 43 learners from one school taken to hospital with stomach illness, reported 16 Oct; cause not confirmed</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=891844fa" data-signal="891844fa">Polokwane (map point estimated): Capricorn TVET College official, 58, arrested in a police sting over an alleged R100,000 bribe, 16 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=891844fa" data-signal="891844fa">Polokwane (map point estimated): Capricorn TVET College official, 58, arrested in a police sting over an alleged R100,000 bribe, 16 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=4ce322ea" data-signal="4ce322ea">Mashawana mountain, Thohoyandou police area (approx.): two unidentified men found dead; cause unknown, police investigating, 4 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=4ce322ea" data-signal="4ce322ea">Mashawana mountain, Thohoyandou police area (approx.): two unidentified men found dead; cause unknown, police investigating, 4 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=c10e0702" data-signal="c10e0702">Madombidzha village, Tshilwavhusiku police area (approx.): man, 53, found dead in his shack; cause unknown, inquest opened, 1 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=c10e0702" data-signal="c10e0702">Madombidzha village, Tshilwavhusiku police area (approx.): man, 53, found dead in his shack; cause unknown, inquest opened, 1 Oct</a><span class="md-ticker__sep">&bull;</span>
         
         
         <span class="md-ticker__sponsor">
@@ -5902,85 +5921,85 @@
         <span class="md-ticker__sep">&bull;</span>
         
         
-        <a class="md-ticker__item" href="index.html?signal=6288fe1d" data-signal="6288fe1d" tabindex="-1">Ezimangweni, Amaoti, Inanda (map point approximate): three suspects shot dead in shootout with police, 25 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=6288fe1d" data-signal="6288fe1d" tabindex="-1">Ezimangweni, Amaoti, Inanda (map point approximate): three suspects shot dead in shootout with police, 25 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=3a5ae1c5" data-signal="3a5ae1c5" tabindex="-1">Bartholomew Street, St Montague Village, Lavender Hill (map point approximate): 16-year-old shot dead and 13-year-old wounded, 23 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=3a5ae1c5" data-signal="3a5ae1c5" tabindex="-1">Bartholomew Street, St Montague Village, Lavender Hill (map point approximate): 16-year-old shot dead and 13-year-old wounded, 23 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=667a57a3" data-signal="667a57a3" tabindex="-1">Hlobe Street, Greenpoint, Khayelitsha (map point approximate): four men shot dead and eight wounded in tavern shooting, 21 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=667a57a3" data-signal="667a57a3" tabindex="-1">Hlobe Street, Greenpoint, Khayelitsha (map point approximate): four men shot dead and eight wounded in tavern shooting, 21 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=134d8758" data-signal="134d8758" tabindex="-1">Outside Lingelethu West police station, Khayelitsha (map point approximate): man shot dead by off-duty constable after tavern quarrel, 20…</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=134d8758" data-signal="134d8758" tabindex="-1">Outside Lingelethu West police station, Khayelitsha (map point approximate): man shot dead by off-duty constable after tavern quarrel, 20…</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=ba6ad9f2" data-signal="ba6ad9f2" tabindex="-1">K-Section, Botshabelo (map point approximate): five women and a two-year-old boy shot dead at a home, 18 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=ba6ad9f2" data-signal="ba6ad9f2" tabindex="-1">K-Section, Botshabelo (map point approximate): five women and a two-year-old boy shot dead at a home, 18 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=57915f36" data-signal="57915f36" tabindex="-1">Lwandlana village, outside Mthatha (map point approximate): police sergeant shot dead during an operation, 17 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=57915f36" data-signal="57915f36" tabindex="-1">Lwandlana village, outside Mthatha (map point approximate): police sergeant shot dead during an operation, 17 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=c6ac1645" data-signal="c6ac1645" tabindex="-1">Jeffsville informal settlement, Atteridgeville (map point approximate): nine people shot dead inside a shack, night of 15 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=c6ac1645" data-signal="c6ac1645" tabindex="-1">Jeffsville informal settlement, Atteridgeville (map point approximate): nine people shot dead inside a shack, night of 15 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=60c95743" data-signal="60c95743" tabindex="-1">Mabane section, Sweetwaters, outside Pietermaritzburg (map point approximate): eight men shot dead inside a vehicle, night of 15 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=60c95743" data-signal="60c95743" tabindex="-1">Mabane section, Sweetwaters, outside Pietermaritzburg (map point approximate): eight men shot dead inside a vehicle, night of 15 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=ebe68606" data-signal="ebe68606" tabindex="-1">Old Musina Road outside Louis Trichardt (Makhado) (map point approximate): man found dead with his hands tied, 14 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=ebe68606" data-signal="ebe68606" tabindex="-1">Old Musina Road outside Louis Trichardt (Makhado) (map point approximate): man found dead with his hands tied, 14 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=1d1c6c14" data-signal="1d1c6c14" tabindex="-1">R33 towards Msinga, Greytown (map point approximate): station commander shot dead and two suspects killed in shootout after supermarket…</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=1d1c6c14" data-signal="1d1c6c14" tabindex="-1">R33 towards Msinga, Greytown (map point approximate): station commander shot dead and two suspects killed in shootout after supermarket…</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=942df37d" data-signal="942df37d" tabindex="-1">Graduate Street and Degree Close, Belhar: off-duty police constable shot dead, 11 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=942df37d" data-signal="942df37d" tabindex="-1">Graduate Street and Degree Close, Belhar: off-duty police constable shot dead, 11 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=62783dd6" data-signal="62783dd6" tabindex="-1">Boikhutso, Bushbuckridge (map point approximate): man, 57, shot dead outside a voting station, 5 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=62783dd6" data-signal="62783dd6" tabindex="-1">Boikhutso, Bushbuckridge (map point approximate): man, 57, shot dead outside a voting station, 5 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=e2fd6df1" data-signal="e2fd6df1" tabindex="-1">Nothintsila, Ngqeleni (map point approximate): police shoot dead three suspected extortionists, 2 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=e2fd6df1" data-signal="e2fd6df1" tabindex="-1">Nothintsila, Ngqeleni (map point approximate): police shoot dead three suspected extortionists, 2 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=087aa074" data-signal="087aa074" tabindex="-1">Witkoppen Road at the Braamfontein Spruit bridge, Paulshof/Fourways (approx.): car swept away by floodwater, driver rescued from a tree,…</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=087aa074" data-signal="087aa074" tabindex="-1">Witkoppen Road at the Braamfontein Spruit bridge, Paulshof/Fourways (approx.): car swept away by floodwater, driver rescued from a tree,…</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=84d9b687" data-signal="84d9b687" tabindex="-1">Nasrec Road, Riverlea (approx.): road collapses after heavy rain, closed between Main Reef Road and Dunlin Drive, 25 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=84d9b687" data-signal="84d9b687" tabindex="-1">Nasrec Road, Riverlea (approx.): road collapses after heavy rain, closed between Main Reef Road and Dunlin Drive, 25 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=96877bd0" data-signal="96877bd0" tabindex="-1">Dobsonville, Soweto (map point estimated): girl, 11, swept away by flash floodwater after school transport drop-off, 17 Nov; body…</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=96877bd0" data-signal="96877bd0" tabindex="-1">Dobsonville, Soweto (map point estimated): girl, 11, swept away by flash floodwater after school transport drop-off, 17 Nov; body…</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=e79e7810" data-signal="e79e7810" tabindex="-1">Madiba Park, Seshego (map point estimated): six armed men rob sleeping learners of 37 school tablets, 14 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=e79e7810" data-signal="e79e7810" tabindex="-1">Madiba Park, Seshego (map point estimated): six armed men rob sleeping learners of 37 school tablets, 14 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=c522699e" data-signal="c522699e" tabindex="-1">Flora Park, Polokwane (approx.): man stabbed to death in a park opposite a vote-counting station, 5 Nov</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=c522699e" data-signal="c522699e" tabindex="-1">Flora Park, Polokwane (approx.): man stabbed to death in a park opposite a vote-counting station, 5 Nov</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=6e0a60fb" data-signal="6e0a60fb" tabindex="-1">Palm taxi rank, Delft (approx.): two men wounded as shots fired at taxi rank; no arrests, 28 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=6e0a60fb" data-signal="6e0a60fb" tabindex="-1">Palm taxi rank, Delft (approx.): two men wounded as shots fired at taxi rank; no arrests, 28 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=2e14d317" data-signal="2e14d317" tabindex="-1">Palm taxi rank, Delft (approx.): two men shot dead and one wounded in suspected taxi-related shooting, 22 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=2e14d317" data-signal="2e14d317" tabindex="-1">Palm taxi rank, Delft (approx.): two men shot dead and one wounded in suspected taxi-related shooting, 22 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=64649653" data-signal="64649653" tabindex="-1">Kloof Gold Mine hostel, Westonaria (map point estimated): two arrested, three AK-47s and an R5 rifle seized from illegal miners, 28 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=64649653" data-signal="64649653" tabindex="-1">Kloof Gold Mine hostel, Westonaria (map point estimated): two arrested, three AK-47s and an R5 rifle seized from illegal miners, 28 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=97b63775" data-signal="97b63775" tabindex="-1">Esangweni taxi rank, Tembisa (approx.): taxi driver shot dead and two wounded by gunmen; no arrests, 27 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=97b63775" data-signal="97b63775" tabindex="-1">Esangweni taxi rank, Tembisa (approx.): taxi driver shot dead and two wounded by gunmen; no arrests, 27 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=1d4bd77f" data-signal="1d4bd77f" tabindex="-1">Taylor Park, Zamdela, Sasolburg (approx.): DA ward 14 candidate Thulani Mbana shot dead at his home, 26 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=1d4bd77f" data-signal="1d4bd77f" tabindex="-1">Taylor Park, Zamdela, Sasolburg (approx.): DA ward 14 candidate Thulani Mbana shot dead at his home, 26 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=bceb3bc0" data-signal="bceb3bc0" tabindex="-1">Currieskamp, Keimoes (map point estimated): missing woman, 44, found in a shallow grave; man, 32, arrested, found 25 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=bceb3bc0" data-signal="bceb3bc0" tabindex="-1">Currieskamp, Keimoes (map point estimated): missing woman, 44, found in a shallow grave; man, 32, arrested, found 25 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=95842808" data-signal="95842808" tabindex="-1">Meqheleng, Ficksburg (approx.): Mophinia Molise, 49, found dead in a yard; man, 22, charged with murder and rape, 25 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=95842808" data-signal="95842808" tabindex="-1">Meqheleng, Ficksburg (approx.): Mophinia Molise, 49, found dead in a yard; man, 22, charged with murder and rape, 25 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=55bc58e1" data-signal="55bc58e1" tabindex="-1">Strandbrook, Brookdale, Phoenix (approx.): man stabbed to death by three men on his way to a tuck shop; security-company account, 28 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=55bc58e1" data-signal="55bc58e1" tabindex="-1">Strandbrook, Brookdale, Phoenix (approx.): man stabbed to death by three men on his way to a tuck shop; security-company account, 28 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=8c2de9ee" data-signal="8c2de9ee" tabindex="-1">Sbumbu Road, Amaoti, Inanda (map point estimated): two men shot dead, one wounded by two gunmen; murder cases, suspects sought, 25 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=8c2de9ee" data-signal="8c2de9ee" tabindex="-1">Sbumbu Road, Amaoti, Inanda (map point estimated): two men shot dead, one wounded by two gunmen; murder cases, suspects sought, 25 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=c9697dcd" data-signal="c9697dcd" tabindex="-1">Dr Pixley kaSeme Street, Durban CBD (approx.): immigrant man beaten to death by about 50 people in anti-immigrant march, 22 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=c9697dcd" data-signal="c9697dcd" tabindex="-1">Dr Pixley kaSeme Street, Durban CBD (approx.): immigrant man beaten to death by about 50 people in anti-immigrant march, 22 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=6515ee45" data-signal="6515ee45" tabindex="-1">Wilgehof, Bloemfontein (approx.): man, 57, allegedly fired at an 18-year-old and missed, then died; attempted murder case, inquest, 21 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=6515ee45" data-signal="6515ee45" tabindex="-1">Wilgehof, Bloemfontein (approx.): man, 57, allegedly fired at an 18-year-old and missed, then died; attempted murder case, inquest, 21 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=ef642f04" data-signal="ef642f04" tabindex="-1">Bochabela, Bloemfontein (approx.): the Lekone twins, owners of Ekhayeni Lounge, shot dead in their vehicle; no arrest, 21 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=ef642f04" data-signal="ef642f04" tabindex="-1">Bochabela, Bloemfontein (approx.): the Lekone twins, owners of Ekhayeni Lounge, shot dead in their vehicle; no arrest, 21 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=15c9b98d" data-signal="15c9b98d" tabindex="-1">Phase 7, Bloemfontein (approx.): man, 31, kidnapped and stabbed to death; five arrested, 4 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=15c9b98d" data-signal="15c9b98d" tabindex="-1">Phase 7, Bloemfontein (approx.): man, 31, kidnapped and stabbed to death; five arrested, 4 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=931b443f" data-signal="931b443f" tabindex="-1">Beitbridge border post (approx.): North West businessman charged 21 Oct as co-accused over two Absa-financed cars intercepted in Jul</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=931b443f" data-signal="931b443f" tabindex="-1">Beitbridge border post (approx.): North West businessman charged 21 Oct as co-accused over two Absa-financed cars intercepted in Jul</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=f57ecd7b" data-signal="f57ecd7b" tabindex="-1">Musina (map point estimated): one arrested over R1.5m in illicit cigarettes; police allege a syndicate, leader at large, 19 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=f57ecd7b" data-signal="f57ecd7b" tabindex="-1">Musina (map point estimated): one arrested over R1.5m in illicit cigarettes; police allege a syndicate, leader at large, 19 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=b66b55ca" data-signal="b66b55ca" tabindex="-1">Matswale Phase 12, Musina (map point estimated): liquor store owner, 37, shot dead in his store; no arrest, 16 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=b66b55ca" data-signal="b66b55ca" tabindex="-1">Matswale Phase 12, Musina (map point estimated): liquor store owner, 37, shot dead in his store; no arrest, 16 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=42598400" data-signal="42598400" tabindex="-1">Neltox, Tshamutumbu police area (map point estimated): man shot dead after exchange of fire with SANDF patrol; police investigating, 11 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=42598400" data-signal="42598400" tabindex="-1">Neltox, Tshamutumbu police area (map point estimated): man shot dead after exchange of fire with SANDF patrol; police investigating, 11 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=befc9ba6" data-signal="befc9ba6" tabindex="-1">Polokwane International Airport: five airport police accused, arrested from 19 Oct, over 46 undocumented nationals who vanished in Apr 2025</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=befc9ba6" data-signal="befc9ba6" tabindex="-1">Polokwane International Airport: five airport police accused, arrested from 19 Oct, over 46 undocumented nationals who vanished in Apr 2025</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=09124894" data-signal="09124894" tabindex="-1">Seshego (map point estimated): 43 learners from one school taken to hospital with stomach illness, reported 16 Oct; cause not confirmed</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=09124894" data-signal="09124894" tabindex="-1">Seshego (map point estimated): 43 learners from one school taken to hospital with stomach illness, reported 16 Oct; cause not confirmed</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=891844fa" data-signal="891844fa" tabindex="-1">Polokwane (map point estimated): Capricorn TVET College official, 58, arrested in a police sting over an alleged R100,000 bribe, 16 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=891844fa" data-signal="891844fa" tabindex="-1">Polokwane (map point estimated): Capricorn TVET College official, 58, arrested in a police sting over an alleged R100,000 bribe, 16 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=4ce322ea" data-signal="4ce322ea" tabindex="-1">Mashawana mountain, Thohoyandou police area (approx.): two unidentified men found dead; cause unknown, police investigating, 4 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=4ce322ea" data-signal="4ce322ea" tabindex="-1">Mashawana mountain, Thohoyandou police area (approx.): two unidentified men found dead; cause unknown, police investigating, 4 Oct</a><span class="md-ticker__sep">&bull;</span>
         
-        <a class="md-ticker__item" href="index.html?signal=c10e0702" data-signal="c10e0702" tabindex="-1">Madombidzha village, Tshilwavhusiku police area (approx.): man, 53, found dead in his shack; cause unknown, inquest opened, 1 Oct</a><span class="md-ticker__sep">&bull;</span>
+        <a class="md-ticker__item" aria-controls="ticker-preview" aria-expanded="false" href="index.html?signal=c10e0702" data-signal="c10e0702" tabindex="-1">Madombidzha village, Tshilwavhusiku police area (approx.): man, 53, found dead in his shack; cause unknown, inquest opened, 1 Oct</a><span class="md-ticker__sep">&bull;</span>
         
         
         <span class="md-ticker__sponsor">
@@ -8975,14 +8994,86 @@
   });
 
   /* ── Ticker: hand-checked items open the drawer ──────────────────────────────── */
-  var tickerEl = document.getElementById('ticker-scroll');
-  if (tickerEl) {
-    tickerEl.addEventListener('click', function (e) {
-      var a = e.target.closest ? e.target.closest('a[data-signal]') : null;
-      if (!a) return;
-      if (openAnySignal(a.getAttribute('data-signal'), { trigger: a })) e.preventDefault();
+  (function initTickerPreview() {
+    var strip = document.getElementById('ticker-scroll');
+    var tray = document.getElementById('ticker-preview');
+    if (!strip || !tray) return;
+    var body = tray.querySelector('.ticker-preview__body'), close = tray.querySelector('button');
+    var current = null, pinned = false, timer, leaveTimer, version = 0;
+    var hover = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
+    function link(e) { return e.target.closest('a.md-ticker__item'); }
+    function hide(restore) {
+      clearTimeout(timer); clearTimeout(leaveTimer); ++version;
+      var prev = current;
+      if (prev) prev.setAttribute('aria-expanded','false');
+      current = null; pinned = false; tray.hidden = true; body.replaceChildren();
+      strip.classList.remove('preview-open');
+      if (restore && prev) prev.focus({preventScroll:true});
+    }
+    function fallback(a) {
+      var title = document.createElement('div');
+      title.className = 'smap-popup__title'; title.textContent = a.dataset.headline || a.textContent;
+      body.replaceChildren(title);
+      if (a.dataset.signal || a.getAttribute('href') !== 'index.html') {
+        var more = document.createElement('a');
+        more.className = 'smap-popup__link'; more.href = a.href;
+        more.textContent = a.dataset.signal ? 'Open event' : 'Read article'; body.append(more);
+      }
+    }
+    function show(a, persistent) {
+      clearTimeout(timer); clearTimeout(leaveTimer);
+      if (a === current) { pinned = pinned || persistent; if (persistent) close.focus({preventScroll:true}); return; }
+      hide(false);
+      var token = version, sid = a.dataset.signal;
+      current = a; pinned = persistent;
+      strip.classList.add('preview-open'); a.setAttribute('aria-expanded','true');
+      tray.hidden = false;
+      var shell = tray.offsetParent || document.documentElement;
+      var rect = a.getBoundingClientRect(), origin = shell.getBoundingClientRect().left;
+      tray.style.left = Math.max(8,Math.min(shell.clientWidth-tray.offsetWidth-8, (rect.left+rect.right)/2-origin-tray.offsetWidth/2))+'px';
+      fallback(a);
+      if (persistent) close.focus({preventScroll:true});
+      if (!sid) return;
+      function paint(idx) {
+        if (token !== version || idx == null || !RAW[idx]) return;
+        body.innerHTML = buildPopup(RAW[idx]);
+        body.querySelector('[data-view-event]').onclick = function () {
+          hide(false); showSignal(idx,{trigger:a});
+        };
+      }
+      var idx = idxForSignal(sid);
+      if (idx != null) paint(idx);
+      else pinFromArchive(sid).then(paint).catch(function () { /* Keep the original event link. */ });
+    }
+    function leave() {
+      clearTimeout(timer); clearTimeout(leaveTimer);
+      if (!pinned) leaveTimer = setTimeout(function () { hide(false); },220);
+    }
+    strip.addEventListener('pointerover',function(e) {
+      var a = link(e);
+      if (!a || pinned || e.pointerType === 'touch' || !hover.matches || a.contains(e.relatedTarget)) return;
+      clearTimeout(timer); clearTimeout(leaveTimer);
+      timer = setTimeout(function () { show(a,false); },140);
     });
-  }
+    strip.addEventListener('pointerout',function(e) {
+      var a = link(e); if (a && !a.contains(e.relatedTarget)) leave();
+    });
+    tray.addEventListener('pointerenter',function(){ clearTimeout(leaveTimer); });
+    tray.addEventListener('pointerleave',leave);
+    tray.addEventListener('focusin',function(){ pinned = true; clearTimeout(leaveTimer); });
+    strip.addEventListener('click',function(e) {
+      var a = link(e);
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault(); show(a,true);
+    });
+    close.onclick = function () { hide(true); };
+    document.addEventListener('keydown',function(e) {
+      if (current && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); hide(pinned || tray.contains(document.activeElement)); }
+    },true);
+    document.addEventListener('pointerdown',function(e) {
+      if (current && !strip.contains(e.target) && !tray.contains(e.target)) hide(false);
+    },true);
+  })();
 
   /* ── Site search: a signal result opens its drawer without a reload ────── */
   // Returns true when the signal is a pin on this map and its drawer opened.
