@@ -4,10 +4,7 @@
   const panel = $('panel-streaming'), trigger = $('ctrl-streaming'), form = $('fm-form');
   const slot = $('fm-player'), source = $('fm-source'), status = $('fm-status');
   const key = 'forgemap.streaming.v1';
-  const featured = [
-    {name:'Radio Atlantis 107.9 FM', link:'https://edge.iono.fm/xice/127_medium.aac', detail:'Radio · Western Cape', source:'https://iono.fm/s/127'},
-    {name:'FRANCE 24 English', link:'https://www.youtube.com/watch?v=HvZt-nh9sGg', detail:'Video · World news'}
-  ];
+  const featured = JSON.parse($('fm-catalog').textContent);
   let mine = [], current = null, editing = null, hls = null, loader = null;
   function parse(link) {
     const u = new URL(link);
@@ -36,7 +33,7 @@
   function list() {
     for (const [host, rows] of [[$('fm-featured'), featured], [$('fm-mine'), mine]]) {
       host.replaceChildren();
-      if (!rows.length) host.textContent = 'No saved streams yet.';
+      if (!rows.length) host.textContent = rows === featured ? 'No featured streams yet.' : 'No saved streams yet.';
       for (const row of rows) {
         const line = document.createElement('div'); line.className = 'fm-row';
         const play = button(row.name, () => start(row)), info = document.createElement('small');
@@ -114,6 +111,7 @@
   };
   $('fm-add').onclick = () => editor(null);
   $('fm-cancel').onclick = () => { cancel(); $('fm-add').focus(); };
+  if (!trigger) { list(); return; } // Standalone workbench preview.
   trigger.onclick = () => window.openPanel('streaming');
   $('fm-stream-close').onclick = () => { window.closePanel(); trigger.focus(); };
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); $('fm-stream-close').click(); } });

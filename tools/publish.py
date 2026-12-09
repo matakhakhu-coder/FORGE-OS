@@ -1323,6 +1323,8 @@ def _build_dist(
     articles: list[dict],
     now_str: str,
 ) -> None:
+    from core import streaming_catalog
+
     # Revenue context — merged into every template render
     rev = _get_revenue_context()
 
@@ -1476,6 +1478,7 @@ def _build_dist(
     # on this one page, populated from the context below.
     (DIST / "index.html").write_text(
         env.get_template("map.html").render(
+            featured_streams=streaming_catalog.read(conn)[1],
             markers=map_data.map_list(live_signals),
             pin_detail_dir=map_data.PIN_DIR + "/",
             intel_links=intel_links,

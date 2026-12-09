@@ -2412,3 +2412,54 @@ def document_signals():
     context = _build_signals_document(data)
     context["generated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     return render_template("document_brief.html", **context)
+
+@admin_bp.route("/admin/streaming", methods=["GET", "POST"])
+def streaming():
+    import secrets
+    from flask import session, abort
+    from core import streaming_catalog as catalog
+
+    db = get_db()
+    revision, rows = catalog.read(db)
+    token = session.setdefault("streaming_csrf", secrets.token_hex(24))
+    error = None
+    status = 200
+    if request.method == "POST":
+        if not secrets.compare_digest(request.form.get("token", ""), token):
+            abort(403)
+        names, links, details = (request.form.getlist(k) for k in ("name", "link", "detail"))
+        if not len(names) == len(links) == len(details):
+            abort(400)
+        rows = [dict(name=n.strip(), link=u.strip(), detail=d.strip())
+                for n, u, d in zip(names, links, details)]
+        revision = request.form.get("revision", type=int)
+        if revision is None:
+            abort(400)
+        try:
+            if request.form.get("password", "") != ADMIN_PASSWORD:
+                raise ValueError("Incorrect admin password.")
+            catalog.save(db, revision, rows)
+        except ValueError as exc:
+            error, status = str(exc), 400
+        else:
+            flash("Featured streams saved. The next ForgeMap publish will include this lineup.", "success")
+            return redirect(url_for("admin.streaming"))
+    return render_template("admin_streaming.html", stations=rows, revision=revision, token=token,
+                           password_required=bool(ADMIN_PASSWORD), error=error), status
+
+@admin_bp.get("/admin/streaming/preview")
+def streaming_preview():
+    from jinja2 import Environment, FileSystemLoader
+    from core.streaming_catalog import read
+    env = Environment(loader=FileSystemLoader(BASE_DIR / "publisher" / "templates"), autoescape=True)
+    panel = env.get_template("_streaming.html").render(featured_streams=read(get_db())[1])
+    return render_template("streaming_preview.html", panel=panel)
+
+
+@admin_bp.get("/admin/streaming/assets/<asset>")
+def streaming_asset(asset):
+    from flask import abort
+    paths = {"streaming.js": "js", "streaming.css": "css"}
+    if asset not in paths:
+        abort(404)
+    return send_from_directory(BASE_DIR / "publisher" / "static" / paths[asset], asset)

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Streaming{% endblock %}
+{% macro row(s={}) %}
+<fieldset class="station">
+  <legend>Featured station <span class="ordinal"></span></legend>
+  <label>Name<input name="name" maxlength="90" required value="{{ s.name|default('') }}" placeholder="Station name"></label>
+  <label>Stream link<input type="url" name="link" required value="{{ s.link|default('') }}" placeholder="https://"></label>
+  <label>Description (optional)<input name="detail" value="{{ s.detail|default('') }}" placeholder="Radio · Western Cape"></label>
+  <div class="station-tools">
+    <button type="button" class="btn btn--secondary" data-action="up">Move up</button>
+    <button type="button" class="btn btn--secondary" data-action="down">Move down</button>
+    <button type="button" class="btn btn--secondary" data-action="remove">Remove</button>
+  </div>
+</fieldset>
+{% endmacro %}
+{% block head_extra %}
+<style>
+.lineup {max-width:52rem}.station {margin:1rem 0;padding:1rem;border:1px solid var(--border,#354454);border-radius:6px}
+.lineup label {display:block;margin:.5rem 0}.lineup input {display:block;width:100%;box-sizing:border-box;padding:.5rem;color:inherit;background:var(--bg-panel,#17212a);border:1px solid #52616e}
+.station-tools,.lineup-actions {display:flex;flex-wrap:wrap;gap:.5rem}.lineup :disabled {opacity:.45}
+</style>
+{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div class="page-header__eyebrow">Workbench / ForgeMap</div>
+  <h1 class="page-header__title">Streaming</h1>
+  <p>Choose the featured stations visitors see when they open Streaming. List order is playback menu order.</p>
+  <a href="{{ url_for('admin.streaming_preview') }}" target="_blank" rel="noopener">Open saved player preview ↗</a>
+</header>
+<form class="lineup" method="post">
+  {% if error %}<p role="alert" class="flash flash--error">{{ error }}</p>{% endif %}
+  <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="revision" value="{{ revision }}">
+  <div id="stations">{% for s in stations %}{{ row(s) }}{% endfor %}</div>
+  <template id="station-template">{{ row() }}</template>
+  <p id="empty">No featured stations. Visitors can still add their own.</p>
+  <button type="button" class="btn btn--secondary" id="add-station">+ Add station</button>
+  <p>Use a direct HTTPS audio or video link, an HLS playlist, or a YouTube broadcast.</p>
+  {% if password_required %}<label>Admin password<input type="password" name="password" autocomplete="current-password" required></label>{% endif %}
+  <div class="lineup-actions"><button class="btn btn--primary" type="submit">Save featured streams</button>
+    <a href="{{ url_for('admin.admin') }}" class="btn btn--secondary">Go to publish controls</a></div>
+  <p>Saving updates the workbench preview. Publish ForgeMap to update the public site. Visitors keep their personal streams.</p>
+</form>
+<script>
+(() => {
+ const list=document.querySelector('#stations'), add=document.querySelector('#add-station');
+ function number() {
+   const rows=[...list.children]; document.querySelector('#empty').hidden=!!rows.length;
+   rows.forEach((row,i)=>{row.querySelector('.ordinal').textContent=i+1;
+     row.querySelector('[data-action=up]').disabled=i===0;
+     row.querySelector('[data-action=down]').disabled=i===rows.length-1;});
+ }
+ add.onclick=()=>{list.append(document.querySelector('#station-template').content.cloneNode(true));number();list.lastElementChild.querySelector('input').focus();};
+ list.onclick=e=>{const action=e.target.dataset.action;if(!action)return;
+   const row=e.target.closest('fieldset');
+   if(action==='remove') row.remove();
+   if(action==='up' && row.previousElementSibling) list.insertBefore(row,row.previousElementSibling);
+   if(action==='down' && row.nextElementSibling) list.insertBefore(row.nextElementSibling,row);
+   number();
+ };
+ number();
+})();
+</script>
+{% endblock %}
