@@ -117,7 +117,7 @@
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); $('fm-stream-close').click(); } });
   function sync() {
     const open = panel.classList.contains('open'); trigger.setAttribute('aria-expanded', String(open));
-    if (!open) { stop(); cancel(); list(); }
+    if (!open) { stop(); cancel(); list(); } else if (!current && featured.length) { start(featured[0]); }
   }
   new MutationObserver(sync).observe(panel, {attributes:true, attributeFilter:['class']});
   list(); sync();
