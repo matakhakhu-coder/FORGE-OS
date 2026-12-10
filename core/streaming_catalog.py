@@ -36,7 +36,14 @@ def validate(rows):
         if (not host or u.scheme != "https" or u.username is not None or u.password is not None
                 or re.search(r"[\s\\\x00-\x1f]", link)):
             raise ValueError(f"Station {index} needs a valid HTTPS stream link.")
-        if host in {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtube-nocookie.com"}:
+        youtube = host in {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtube-nocookie.com"}
+        if youtube and u.path.rstrip("/") == "/embed/live_stream":
+            # A channel's current live broadcast: stays current, unlike a link
+            # to one day's broadcast.
+            channel = parse_qs(u.query).get("channel", [""])[0]
+            if not re.fullmatch(r"UC[\w-]{22}", channel, re.ASCII):
+                raise ValueError(f"Station {index} needs a YouTube video or live broadcast link.")
+        elif youtube:
             video = (u.path[1:] if host == "youtu.be" else parse_qs(u.query).get("v", [""])[0]
                      if u.path == "/watch" else re.sub(r"^/(embed|live|shorts)/", "", u.path).rstrip("/"))
             if not re.fullmatch(r"[\w-]{11}", video, re.ASCII):
