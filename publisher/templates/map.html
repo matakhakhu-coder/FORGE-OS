@@ -5282,7 +5282,14 @@
         var more = document.createElement('a');
         more.className = 'smap-popup__link'; more.href = a.href;
         more.textContent = a.dataset.signal ? 'Open event' : 'Read article'; body.append(more);
+        if (a.dataset.signal) more.addEventListener('click', function (e) { openFrom(a, e); });
       }
+    }
+    // Every way from a headline to its drawer goes through the loader
+    // (openAnySignal), so archived pins load their month like any other link.
+    function openFrom(a, e) {
+      hide(false);
+      if (openAnySignal(a.getAttribute('data-signal'), { trigger: a }) && e) e.preventDefault();
     }
     function show(a, persistent) {
       clearTimeout(timer); clearTimeout(leaveTimer);
@@ -5301,9 +5308,7 @@
       function paint(idx) {
         if (token !== version || idx == null || !RAW[idx]) return;
         body.innerHTML = buildPopup(RAW[idx]);
-        body.querySelector('[data-view-event]').onclick = function () {
-          hide(false); showSignal(idx,{trigger:a});
-        };
+        body.querySelector('[data-view-event]').onclick = function (e) { openFrom(a, e); };
       }
       var idx = idxForSignal(sid);
       if (idx != null) paint(idx);
