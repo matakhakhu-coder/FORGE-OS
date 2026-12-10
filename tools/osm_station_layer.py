@@ -173,15 +173,21 @@ def enrich_pin_details(dist: pathlib.Path, markers: list[dict]) -> int:
                 best, best_distance = station, distance
         if best is None:
             continue
-        detail_path = pathlib.Path(dist) / "pins" / f"{str(pin.get('signal_id') or '')[:8].lower()}.json"
-        try:
-            detail = json.loads(detail_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            raise ValueError(f"cannot add station context to {detail_path}: {exc}") from exc
         props = best["properties"]
         name = str(props.get("name") or "").strip()
         if not name:
             continue
+        detail_path = pathlib.Path(dist) / "pins" / f"{str(pin.get('signal_id') or '')[:8].lower()}.json"
+        if not detail_path.is_file():
+            # A missing detail file is the build's own problem to report:
+            # publish.py's after-build guard (map_data.problems) refuses with
+            # code 3. Adding context is optional, so leave it to that guard
+            # rather than crash here first.
+            continue
+        try:
+            detail = json.loads(detail_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError(f"cannot add station context to {detail_path}: {exc}") from exc
         detail["nearest_station"] = {
             "osm_id": props["osm_id"],
             "name": name,

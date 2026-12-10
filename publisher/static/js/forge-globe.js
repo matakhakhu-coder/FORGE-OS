@@ -188,7 +188,7 @@ window.attachForgeGlobe = function (map, options) {
             density: {type: 'geojson', data: empty},
             shapes: {type: 'geojson', data: empty},
             records: {type: 'geojson', data: empty, cluster: true, clusterRadius: 42, clusterMaxZoom: 11},
-            stations: {type: 'geojson', data: empty, cluster: true, clusterRadius: 42, clusterMaxZoom: 11}
+            stations: {type: 'geojson', data: empty, cluster: true, clusterRadius: 56, clusterMaxZoom: 11}
           },
           layers: [
             {id: 'imagery', type: 'raster', source: 'imagery',
@@ -200,26 +200,25 @@ window.attachForgeGlobe = function (map, options) {
                   0, 'rgba(200,148,58,0)', 0.3, 'rgba(200,148,58,0.35)', 0.6, 'rgba(230,120,50,0.6)', 1, 'rgba(192,57,43,0.85)']}},
             {id: 'lines', type: 'line', source: 'shapes',
               paint: {'line-color': ['get', 'color'], 'line-width': 2}},
-            {id: 'station-cluster-glow', type: 'circle', source: 'stations', filter: ['has', 'point_count'],
-              paint: {'circle-color': '#269e9a', 'circle-opacity': 0.2, 'circle-blur': 0.65,
-                'circle-radius': ['step', ['get', 'point_count'], 21, 5, 27, 15, 34]}},
+            // Stations are reference context, drawn under the events and kept
+            // quiet (muted slate-teal, small, no glow, translucent) so the orange
+            // and red event pins stay the first thing the eye finds.
             {id: 'station-clusters', type: 'circle', source: 'stations', filter: ['has', 'point_count'],
-              paint: {'circle-color': '#267f83', 'circle-stroke-width': 2, 'circle-stroke-color': '#d7ffff',
-                'circle-radius': ['step', ['get', 'point_count'], 12, 5, 16, 15, 21]}},
+              paint: {'circle-color': '#1d4a50', 'circle-opacity': 0.72, 'circle-stroke-width': 1,
+                'circle-stroke-color': '#6f9fa2', 'circle-stroke-opacity': 0.6,
+                'circle-radius': ['step', ['get', 'point_count'], 8, 5, 10, 15, 13, 60, 15]}},
             {id: 'station-cluster-count', type: 'symbol', source: 'stations', filter: ['has', 'point_count'],
               layout: {'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Open Sans Semibold'],
-                'text-size': 11, 'text-allow-overlap': true},
-              paint: {'text-color': '#efffff'}},
-            {id: 'station-pin-glow', type: 'circle', source: 'stations', filter: ['!', ['has', 'point_count']],
-              paint: {'circle-color': '#39b9b5', 'circle-opacity': 0.28, 'circle-blur': 0.65,
-                'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 7, 6, 11, 12, 15]}},
+                'text-size': 9, 'text-allow-overlap': true},
+              paint: {'text-color': '#b7d3d5', 'text-opacity': 0.85}},
             {id: 'station-pins', type: 'circle', source: 'stations', filter: ['!', ['has', 'point_count']],
-              paint: {'circle-color': '#267f83', 'circle-stroke-color': '#d7ffff', 'circle-stroke-width': 1.5,
-                'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 4, 6, 6, 12, 8]}},
-            {id: 'station-symbol', type: 'symbol', source: 'stations', filter: ['!', ['has', 'point_count']],
-              layout: {'text-field': '★', 'text-font': ['Open Sans Semibold'], 'text-size': 10,
+              paint: {'circle-color': '#1d4a50', 'circle-opacity': 0.8, 'circle-stroke-color': '#8fb9bb',
+                'circle-stroke-width': 0.75, 'circle-stroke-opacity': 0.7,
+                'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 2.5, 6, 3.5, 12, 6]}},
+            {id: 'station-symbol', type: 'symbol', source: 'stations', filter: ['!', ['has', 'point_count']], minzoom: 9,
+              layout: {'text-field': '★', 'text-font': ['Open Sans Semibold'], 'text-size': 8,
                 'text-allow-overlap': true, 'text-ignore-placement': true},
-              paint: {'text-color': '#f3ffff', 'text-halo-color': '#15575b', 'text-halo-width': 0.75}},
+              paint: {'text-color': '#cfe5e6', 'text-opacity': 0.8}},
             {id: 'cluster-glow', type: 'circle', source: 'records', filter: ['has', 'point_count'],
               paint: {'circle-color': '#c8943a', 'circle-opacity': 0.25, 'circle-blur': 0.7,
                 'circle-radius': ['step', ['get', 'point_count'], 26, 5, 32, 15, 40]}},
@@ -252,6 +251,7 @@ window.attachForgeGlobe = function (map, options) {
           'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0]});
       } catch (e) {}
       ready = true;
+      collapseCredits();
       update();
       fly(true);
     });
@@ -271,6 +271,15 @@ window.attachForgeGlobe = function (map, options) {
       });
       globe.on('mouseleave', layer, function () { popup.remove(); });
     });
+  }
+
+  // On a phone the expanded credits run across the bottom of the globe, over
+  // the status line and the zoom buttons. Start them folded into the (i)
+  // button there; a tap still opens them.
+  function collapseCredits() {
+    if (!window.matchMedia || !window.matchMedia('(max-width: 640px)').matches) return;
+    const attrib = wrap.querySelector('.maplibregl-ctrl-attrib');
+    if (attrib) attrib.classList.remove('maplibregl-compact-show');
   }
 
   async function open() {

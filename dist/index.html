@@ -1697,7 +1697,7 @@
           <div id="search-results" style="display:none;position:absolute;top:100%;right:0;margin-top:4px;background:var(--bg-surface);border:1px solid var(--border-dim);border-radius:var(--r-md);width:280px;max-height:240px;overflow-y:auto;z-index:200;"></div>
         </div>
         <span class="live-badge"><span class="live-dot"></span>OPEN SOURCE</span>
-        <span class="site-ts mono" id="data-age" data-generated="09 Dec 2026 16:52 UTC" title="09 Dec 2026 16:52 UTC">09 Dec 2026 16:52 UTC</span>
+        <span class="site-ts mono" id="data-age" data-generated="10 Dec 2026 10:13 UTC" title="10 Dec 2026 10:13 UTC">10 Dec 2026 10:13 UTC</span>
         <button class="site-settings-btn" id="settings-toggle" title="Settings">&#9881;</button>
       </div>
     </div>
@@ -1817,7 +1817,7 @@
       <p id="fm-status" role="status"></p>
       <a id="fm-source" target="_blank" rel="noopener noreferrer" hidden>Open source &#8599;</a>
     </div>
-    <script id="fm-catalog" type="application/json">[{"detail": "Youtube live stream from SABC news", "link": "https://www.youtube.com/watch?v=HHd_pUp3yJU", "name": "Madlanga Commission of Inquiry Day 204 | 09 December 2026"}, {"detail": "Youtube . Africa", "link": "https://www.youtube.com/watch?v=NQjabLGdP5g", "name": "Africanews english live"}]</script>
+    <script id="fm-catalog" type="application/json">[{"detail": "YouTube live stream from SABC News", "link": "https://www.youtube.com/embed/live_stream?channel=UC8yH-uI81UUtEMDsowQyx1g", "name": "SABC News live"}, {"detail": "Youtube . Africa", "link": "https://www.youtube.com/watch?v=NQjabLGdP5g", "name": "Africanews english live"}]</script>
     <div class="fm-strip">
       <div id="fm-featured" class="fm-chips"></div>
       <span class="fm-sep" aria-hidden="true"></span>
@@ -1917,7 +1917,7 @@
       <div class="md-panel__dot" style="background:var(--infra);"></div>
       <span class="md-panel__title">Graph</span>
       <span class="md-panel__count gp-tool" data-gp-tool="network" id="ig-stats">0 actors &middot; 0 relationships</span>
-      <span class="md-panel__count gp-tool" data-gp-tool="charts" hidden>103 approved records &middot; as of 09 Dec 2026 16:52 UTC</span>
+      <span class="md-panel__count gp-tool" data-gp-tool="charts" hidden>103 approved records &middot; as of 10 Dec 2026 10:13 UTC</span>
       
       <button class="md-panel__close" onclick="closePanel()" aria-label="Close graph panel">&#10005;</button>
     </div>
@@ -6052,7 +6052,7 @@
       </a>
       
       <div class="site-footer__right mono">
-        Generated 09 Dec 2026 16:52 UTC
+        Generated 10 Dec 2026 10:13 UTC
       </div>
     </div>
   </footer>
@@ -6060,7 +6060,7 @@
   
   <div class="print-footer" style="display:none;">
     <span class="print-footer__class">OPEN SOURCE INTELLIGENCE — PUBLIC BULLETIN</span>
-    <span>FORGE MAP · FORGE OSINT ENGINE · 09 Dec 2026 16:52 UTC</span>
+    <span>FORGE MAP · FORGE OSINT ENGINE · 10 Dec 2026 10:13 UTC</span>
   </div>
 
   <script src="static/js/watchlist.js"></script>
@@ -9166,7 +9166,14 @@
         var more = document.createElement('a');
         more.className = 'smap-popup__link'; more.href = a.href;
         more.textContent = a.dataset.signal ? 'Open event' : 'Read article'; body.append(more);
+        if (a.dataset.signal) more.addEventListener('click', function (e) { openFrom(a, e); });
       }
+    }
+    // Every way from a headline to its drawer goes through the loader
+    // (openAnySignal), so archived pins load their month like any other link.
+    function openFrom(a, e) {
+      hide(false);
+      if (openAnySignal(a.getAttribute('data-signal'), { trigger: a }) && e) e.preventDefault();
     }
     function show(a, persistent) {
       clearTimeout(timer); clearTimeout(leaveTimer);
@@ -9185,9 +9192,7 @@
       function paint(idx) {
         if (token !== version || idx == null || !RAW[idx]) return;
         body.innerHTML = buildPopup(RAW[idx]);
-        body.querySelector('[data-view-event]').onclick = function () {
-          hide(false); showSignal(idx,{trigger:a});
-        };
+        body.querySelector('[data-view-event]').onclick = function (e) { openFrom(a, e); };
       }
       var idx = idxForSignal(sid);
       if (idx != null) paint(idx);

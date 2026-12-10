@@ -30,3 +30,13 @@
 #open-globe[aria-pressed="true"] .fg-globe-icon { display: none; }
 #open-globe[aria-pressed="true"] .fg-map-icon { display: inline; }
 #open-globe .md-ctrl__svg { vertical-align: middle; }
+/* Phones: keep the credits, the status line and the zoom buttons apart.
+   Credits start folded into the (i) button (forge-globe.js) and sit above the
+   status line, so opening them covers neither the status nor the zoom
+   buttons on the left. */
+@media (max-width: 640px) {
+  .fg-status { max-width: calc(100% - 120px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .forge-globe-wrap .maplibregl-ctrl-bottom-right { bottom: 76px; }
+  .forge-globe-wrap .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { box-sizing: border-box; max-width: calc(100vw - 72px); }
+  .fg-pick { bottom: 24px; left: 56px; width: calc(100% - 72px); }
+}

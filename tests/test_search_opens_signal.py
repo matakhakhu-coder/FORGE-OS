@@ -76,11 +76,20 @@ def test_every_checked_pin_gets_a_drawer_link(tmp_path, monkeypatch):
 
 
 def test_built_search_index_matches_map_markers():
-    """The committed dist/: every signal result opens a marker that is on the map."""
+    """The committed dist/: every signal result opens a pin, either a marker on
+    the live map or a pin in a month archive that the loader (openAnySignal)
+    fetches. Which of the two depends on the day the build was made for, so
+    the test reads that from the build rather than from today's date."""
     docs = json.loads((ROOT / "dist/search-index.json").read_text(encoding="utf-8"))
     html = (ROOT / "dist/index.html").read_text(encoding="utf-8")
     raw = json.loads(re.search(r"var RAW = (\[.*?\]);\n", html, re.S).group(1))
-    marker_ids = {str(m["signal_id"])[:8] for m in raw if m.get("lat") and m.get("lng")}
+    live = {str(m["signal_id"])[:8] for m in raw if m.get("lat") and m.get("lng")}
+    archive = json.loads((ROOT / "dist/archive/index.json").read_text(encoding="utf-8"))
+    archived = {short for short, month in archive["pins"].items() if month not in archive["live_months"]}
+    assert live and not live & archived, "a pin is either on the live map or archived, never both"
+    for short in live:
+        assert archive["pins"].get(short) in archive["live_months"]
+    marker_ids = live | archived
     sig_docs = [d for d in docs if d["kind"] == "signal"]
     assert sig_docs
     for d in sig_docs:

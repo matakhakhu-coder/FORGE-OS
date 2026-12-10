@@ -54,3 +54,34 @@ def test_lineup_workflow(tmp_path, monkeypatch):
 def test_bad_link(link):
     with pytest.raises(ValueError):
         catalog.validate([{"name": "Station", "link": link}])
+
+
+SABC_LIVE = "https://www.youtube.com/embed/live_stream?channel=UC8yH-uI81UUtEMDsowQyx1g"
+
+
+def test_channel_live_link_is_accepted():
+    """A channel's live broadcast link stays current, unlike one day's video."""
+    catalog.validate([{"name": "SABC News live", "link": SABC_LIVE}])
+
+
+@pytest.mark.parametrize("link", ["https://www.youtube.com/embed/live_stream",
+                                 "https://www.youtube.com/embed/live_stream?channel=nope",
+                                 "https://www.youtube.com/embed/live_stream?channel=UC8yH-uI81UUtEMDsowQyx1g%22x"])
+def test_bad_channel_live_link(link):
+    with pytest.raises(ValueError):
+        catalog.validate([{"name": "Station", "link": link}])
+
+
+def test_player_handles_channel_live_links():
+    js = (ROOT / "publisher/static/js/streaming.js").read_text(encoding="utf-8")
+    assert "embed/live_stream?channel=' + spec.channel" in js
+
+
+def test_hls_player_script_is_pinned_with_integrity():
+    """hls.js from jsDelivr: a pinned version, an SRI hash and CORS mode."""
+    js = (ROOT / "publisher/static/js/streaming.js").read_text(encoding="utf-8")
+    src = re.search(r"HLS_SRC = '([^']+)'", js)[1]
+    assert re.fullmatch(r"https://cdn\.jsdelivr\.net/npm/hls\.js@\d+\.\d+\.\d+/dist/hls\.min\.js", src)
+    assert re.search(r"HLS_SRI = 'sha384-[A-Za-z0-9+/]{64}'", js)
+    assert "s.integrity = HLS_SRI" in js and "s.crossOrigin = 'anonymous'" in js
+    assert js.count("cdn.jsdelivr.net") == 1, "every load goes through the pinned constant"

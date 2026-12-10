@@ -2,8 +2,8 @@
 {% block title %}Map Explorer — FORGE{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="{{ url_for('static', filename='map/forge-globe.css') }}">
-<script src="{{ url_for('static', filename='map/forge-globe.js') }}"></script>
+<link rel="stylesheet" href="{{ url_for('map_routes.globe_asset', name='forge-globe.css') }}">
+<script src="{{ url_for('map_routes.globe_asset', name='forge-globe.js') }}"></script>
 <link rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
       crossorigin="anonymous">
