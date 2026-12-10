@@ -73,7 +73,8 @@ def test_station_layers_sit_under_the_event_layers_and_stay_quiet():
 def test_phone_layout_keeps_credits_off_the_status_and_zoom():
     css = GLOBE_CSS.read_text(encoding="utf-8")
     phone = css[css.index("@media (max-width: 640px)"):]
-    assert re.search(r"\.fg-status\s*\{[^}]*top:", phone)
+    assert re.search(r"\.fg-status\s*\{[^}]*max-width:", phone)
+    assert re.search(r"maplibregl-ctrl-bottom-right\s*\{[^}]*bottom:\s*76px", phone), "credits above the status line"
     assert "maplibregl-ctrl-attrib" in phone
     assert "collapseCredits()" in GLOBE_JS.read_text(encoding="utf-8")
 
