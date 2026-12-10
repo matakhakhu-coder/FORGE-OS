@@ -14,6 +14,23 @@ from core.web.helpers import get_db
 
 map_bp = Blueprint("map_routes", __name__)
 
+# One copy of the 3D globe: publisher/static is the source for both the
+# published ForgeMap (copied into dist/static by tools/publish.py) and the
+# local Map Explorer, which serves the same two files from here.
+import pathlib as _pathlib
+from flask import abort as _abort, send_from_directory as _send_from_directory
+
+GLOBE_STATIC = _pathlib.Path(__file__).resolve().parents[3] / "publisher" / "static"
+GLOBE_ASSETS = {"forge-globe.js": "js", "forge-globe.css": "css"}
+
+
+@map_bp.route("/map/globe/<name>")
+def globe_asset(name: str):
+    sub = GLOBE_ASSETS.get(name)
+    if sub is None:
+        _abort(404)
+    return _send_from_directory(GLOBE_STATIC / sub, name)
+
 
 # -----------------------------------------------------------------------
 # Route: /map — Phase 5: Leaflet geographic explorer
