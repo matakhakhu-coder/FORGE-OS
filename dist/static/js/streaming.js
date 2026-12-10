@@ -5,11 +5,22 @@
   const slot = $('fm-player'), source = $('fm-source'), status = $('fm-status');
   const key = 'forgemap.streaming.v1';
   const featured = JSON.parse($('fm-catalog').textContent);
+  // Pinned hls.js build with a subresource-integrity hash: the browser refuses
+  // the file if jsDelivr ever serves anything else for this version.
+  const HLS_SRC = 'https://cdn.jsdelivr.net/npm/hls.js@1.6.17/dist/hls.min.js';
+  const HLS_SRI = 'sha384-A+DTEBcAPU1Pk7Lby1xo6mi1AwflNlm+ojz8+BPFLErHgB1ZIgxfykSGIG+sPtC5';
   let mine = [], current = null, editing = null, hls = null, loader = null;
   function parse(link) {
     const u = new URL(link);
     if (u.protocol !== 'https:' || u.username || u.password) throw Error('Use an HTTPS link without a username or password.');
     if (['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtube-nocookie.com'].includes(u.hostname)) {
+      // A channel's current live broadcast (embed/live_stream?channel=UC…) stays
+      // current, unlike one day's broadcast link.
+      if (/^\/embed\/live_stream\/?$/.test(u.pathname)) {
+        const channel = u.searchParams.get('channel');
+        if (!/^UC[\w-]{22}$/.test(channel || '')) throw Error('Paste a YouTube video or live broadcast link.');
+        return {type:'YouTube', channel};
+      }
       const id = u.hostname === 'youtu.be' ? u.pathname.slice(1) : u.pathname === '/watch' ? u.searchParams.get('v') : u.pathname.match(/^\/(?:embed|live|shorts)\/([^/]+)\/?$/)?.[1];
       if (!/^[\w-]{11}$/.test(id || '')) throw Error('Paste a YouTube video or live broadcast link.');
       return {type:'YouTube', id};
@@ -60,7 +71,8 @@
   }
   function loadHls() {
     if (!loader) loader = new Promise((resolve,reject) => {
-      const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.6.17/dist/hls.min.js';
+      const s = document.createElement('script'); s.src = HLS_SRC;
+      s.integrity = HLS_SRI; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer';
       s.onload = () => resolve(window.Hls);
       s.onerror = () => { s.remove(); loader = null; reject(Error()); }; document.head.append(s);
     });
@@ -73,7 +85,9 @@
     if (spec.type === 'YouTube') {
       const frame = document.createElement('iframe'); frame.title = row.name; frame.allow = 'autoplay; encrypted-media; fullscreen'; frame.allowFullscreen = true;
       frame.referrerPolicy = 'strict-origin-when-cross-origin';
-      frame.src = 'https://www.youtube-nocookie.com/embed/' + spec.id + '?autoplay=1';
+      frame.src = spec.channel
+        ? 'https://www.youtube-nocookie.com/embed/live_stream?channel=' + spec.channel + '&autoplay=1'
+        : 'https://www.youtube-nocookie.com/embed/' + spec.id + '?autoplay=1';
       slot.append(frame); status.textContent = 'If the broadcaster blocks this player, choose Open source.'; return;
     }
     const m = document.createElement(spec.type === 'Audio' ? 'audio' : 'video');
