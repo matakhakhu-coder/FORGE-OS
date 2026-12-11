@@ -1,7 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Pin Research · Control Room{% endblock %}
 {% block content %}
-<main class="page-header" style="max-width:1100px;margin:2rem auto;padding:0 1rem;">
+<main class="page-header" style="max-width:1480px;margin:2rem auto;padding:0 1rem;">
+  <style>
+    @media (max-width:700px) {
+      [data-publish-form] { grid-template-columns:1fr !important; }
+      [data-publish-form] > * { grid-column:1 / -1 !important; }
+    }
+  </style>
   <div class="page-header__eyebrow">Control Room · Research</div>
   <h1 class="page-header__title">Pin research orchestrator</h1>
   <p class="page-header__sub">Search FORGE’s existing town-mode collectors by place and publication window. Shortlisted reports are read under FORGE’s outlet rules; extracted incident dates and article text appear with each candidate.</p>
@@ -25,7 +31,7 @@
     <h2 class="diag-section__title mono">CANDIDATES</h2>
     <div id="candidate-list" style="display:grid;gap:1rem;"></div>
   </section>
-  <p style="font-size:.85rem;color:var(--text-dim);line-height:1.5;">Candidates remain private and unapproved. A review decision here does not publish a map pin. FORGE’s checked-pin release still requires source and quote checking, a fact-basis entry, an approval record, and the normal publish/deploy step.</p>
+  <p style="font-size:.85rem;color:var(--text-dim);line-height:1.5;">Approve a candidate to prepare its event here. Check the event details and source links, then publish with the admin password. Publishing creates the live map event and attaches its source records.</p>
 </main>
 <script>
 (() => {
@@ -34,6 +40,7 @@
   const requestsEl = document.getElementById('request-list');
   const candidatesEl = document.getElementById('candidate-list');
   let selectedRequest = null;
+  let editorDirty = false;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const requestLabel = r => `${r.town} · report dates ${r.start_date} – ${r.end_date} · ${r.status} · ${r.result_count} candidates · ${r.summary?.article_bodies_extracted || 0} article bodies extracted`;
 
@@ -67,8 +74,32 @@
         ? `<details><summary>Article text extracted · ${Number(extraction.characters || article.body_text.length).toLocaleString()} characters · completeness unverified</summary><p style="white-space:pre-wrap;line-height:1.5;">${esc(article.body_text.slice(0,16000))}</p></details>`
         : `<p>Article text: ${esc(extraction.status || article.status || 'not_read')}${article.reason ? ` — ${esc(article.reason)}` : ''}. No article body text is available here; the collector summary below may only be a feed snippet.</p>`;
       const body = c.content ? `<details><summary>Collector summary/snippet</summary><p style="white-space:pre-wrap;line-height:1.5;">${esc(c.content.slice(0,5000))}</p></details>` : '';
-      const actions = ['approve_for_pin_review','hold','reject'].map(d => `<button type="button" data-decision="${d}" data-signal="${esc(c.signal_id)}">${d === 'approve_for_pin_review' ? 'Keep for pin review' : d[0].toUpperCase()+d.slice(1)}</button>`).join(' ');
-      return `<article class="meta-panel"><div class="meta-panel__header">${esc(c.title || 'Untitled report')}</div><div class="meta-panel__body"><p><b>${esc(c.source || 'Unknown source')}</b> · report: ${esc(c.published_at || 'date unavailable')} · ${esc(c.collector || 'collector')}</p><p>Incident date: ${eventDate}</p><p>Place hint: ${esc(location)}${locationDetail ? ` · ${locationDetail}` : ''} · ${esc(c.stream || 'unclassified')} · Review: ${esc(c.review_status)}</p><p>${evidence}${article.url ? ` · <a href="${esc(article.url)}" target="_blank" rel="noopener noreferrer">Read article ↗</a>` : ''}</p>${articleText}${body}<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem;">${actions}</div></div></article>`;
+      const publishedId = c.published_event_id;
+      const actions = publishedId ? `<a class="btn btn--sm btn--primary" href="/event/${Number(publishedId)}">Open published event ↗</a>` : ['approve_for_pin_review','hold','reject'].map(d => `<button class="btn btn--sm" type="button" data-decision="${d}" data-signal="${esc(c.signal_id)}">${d === 'approve_for_pin_review' ? 'Approve for event review' : d[0].toUpperCase()+d.slice(1)}</button>`).join(' ');
+      const lat = c.lat ?? loc.lat ?? '';
+      const lng = c.lng ?? loc.lng ?? '';
+      const evidenceUrls = [...new Set([c.url, article.url].filter(Boolean))];
+      const sourceText = article.body_text || c.content || '';
+      const editor = c.review_status === 'approve_for_pin_review' && !publishedId ? `
+        <details open class="meta-panel" style="margin-top:1rem;border:1px solid rgba(122,162,247,.35);">
+          <summary class="meta-panel__header">Complete event · review details, source evidence, then publish</summary>
+          <form data-publish-form data-signal="${esc(c.signal_id)}" class="meta-panel__body" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.8rem;">
+            <label style="grid-column:span 8;">Event title<input required maxlength="200" name="title" value="${esc(c.title || '')}" style="display:block;width:100%;margin-top:.3rem;"></label>
+            <label style="grid-column:span 4;">Category<select name="category" style="display:block;width:100%;margin-top:.3rem;">${['Election','Security','Civil Unrest','Legislative','Economic','Diplomatic','Military','Social','Other'].map(x => `<option${x === 'Other' ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+            <label style="grid-column:span 12;">Event summary<textarea required name="summary" rows="3" style="display:block;width:100%;margin-top:.3rem;">${esc(c.content || '')}</textarea></label>
+            <label style="grid-column:span 3;">Incident date<input required type="date" name="date" value="${esc(article.incident_date || (c.published_at || '').slice(0,10))}" style="display:block;width:100%;margin-top:.3rem;"></label>
+            <label style="grid-column:span 5;">Location<input required name="location" value="${esc(c.place_hint || '')}" style="display:block;width:100%;margin-top:.3rem;"></label>
+            <label style="grid-column:span 2;">Latitude<input required type="number" step="any" name="latitude" value="${esc(lat)}" style="display:block;width:100%;margin-top:.3rem;"></label>
+            <label style="grid-column:span 2;">Longitude<input required type="number" step="any" name="longitude" value="${esc(lng)}" style="display:block;width:100%;margin-top:.3rem;"></label>
+            <div style="grid-column:span 12;"><a data-map-preview ${lat && lng ? '' : 'hidden'} target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(lat)}&mlon=${encodeURIComponent(lng)}#map=14/${encodeURIComponent(lat)}/${encodeURIComponent(lng)}">Preview pin location on OpenStreetMap ↗</a><a data-location-search ${lat && lng ? 'hidden' : ''} target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(location)}">Find this place on OpenStreetMap ↗</a><small>Both coordinates are required for a live map pin.</small></div>
+            <label style="grid-column:span 6;">Evidence URLs · one http(s) link per line<textarea required name="evidence_urls" rows="4" style="display:block;width:100%;margin-top:.3rem;">${esc(evidenceUrls.join('\n'))}</textarea></label>
+            <label style="grid-column:span 6;">Source text to attach to the first source record<textarea required name="source_text" rows="4" style="display:block;width:100%;margin-top:.3rem;">${esc(sourceText)}</textarea></label>
+            <label style="grid-column:span 8;">Admin password<input required type="password" name="password" autocomplete="current-password" style="display:block;width:100%;margin-top:.3rem;"></label>
+            <div style="grid-column:span 4;display:flex;align-items:end;"><button class="btn btn--sm btn--primary" type="submit">Publish event to live map</button></div>
+            <p data-publish-message role="status" style="grid-column:span 12;margin:0;"></p>
+          </form>
+        </details>` : '';
+      return `<article class="meta-panel"><div class="meta-panel__header">${esc(c.title || 'Untitled report')}</div><div class="meta-panel__body"><p><b>${esc(c.source || 'Unknown source')}</b> · report: ${esc(c.published_at || 'date unavailable')} · ${esc(c.collector || 'collector')}</p><p>Incident date: ${eventDate}</p><p>Place hint: ${esc(location)}${locationDetail ? ` · ${locationDetail}` : ''} · ${esc(c.stream || 'unclassified')} · Review: ${esc(publishedId ? 'published' : c.review_status)}</p><p>${evidence}${article.url ? ` · <a href="${esc(article.url)}" target="_blank" rel="noopener noreferrer">Read article ↗</a>` : ''}</p>${articleText}${body}<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem;">${actions}</div>${editor}</div></article>`;
     }).join('') || '<p>No candidates for this request yet.</p>';
     candidatesEl.querySelectorAll('[data-decision]').forEach(b => b.addEventListener('click', async () => {
       const note = b.dataset.decision === 'hold' ? prompt('Why hold this report? (optional)') : '';
@@ -77,6 +108,35 @@
       const result = await response.json();
       if (!response.ok) { msg.textContent = result.error || 'Could not save the review decision.'; return; }
       await loadRequest(id);
+    }));
+    candidatesEl.querySelectorAll('[data-publish-form]').forEach(publishForm => {
+      publishForm.addEventListener('input', () => { editorDirty = true; });
+      publishForm.addEventListener('change', () => { editorDirty = true; });
+      publishForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const publishMessage = publishForm.querySelector('[data-publish-message]');
+      const submit = publishForm.querySelector('button[type="submit"]');
+      submit.disabled = true; publishMessage.textContent = 'Publishing event and attaching its source records…';
+      try {
+        const payload = Object.fromEntries(new FormData(publishForm).entries());
+        const response = await fetch(`/api/orchestrator/requests/${encodeURIComponent(id)}/candidates/${encodeURIComponent(publishForm.dataset.signal)}/publish`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Event could not be published.');
+        publishMessage.innerHTML = `Published as event #${Number(result.event_id)} · <a href="${esc(result.event_url)}">Open event ↗</a>`;
+        editorDirty = false;
+        await loadRequest(id);
+      } catch (err) { publishMessage.textContent = err.message; submit.disabled = false; }
+      });
+    });
+    candidatesEl.querySelectorAll('[data-publish-form] input[name="latitude"], [data-publish-form] input[name="longitude"], [data-publish-form] input[name="location"]').forEach(input => input.addEventListener('input', () => {
+      const f = input.closest('[data-publish-form]');
+      const la = f.querySelector('[name="latitude"]').value.trim(), lo = f.querySelector('[name="longitude"]').value.trim();
+      const link = f.querySelector('[data-map-preview]');
+      link.href = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(la)}&mlon=${encodeURIComponent(lo)}#map=14/${encodeURIComponent(la)}/${encodeURIComponent(lo)}`;
+      link.hidden = !(la && lo);
+      const search = f.querySelector('[data-location-search]');
+      search.href = `https://www.openstreetmap.org/search?query=${encodeURIComponent(f.querySelector('[name="location"]').value.trim())}`;
+      search.hidden = Boolean(la && lo);
     }));
   }
 
@@ -96,7 +156,9 @@
     finally { button.disabled = false; }
   });
   loadRequests().catch(err => { msg.textContent = err.message; });
-  setInterval(() => loadRequests().catch(() => {}), 5000);
+  setInterval(() => {
+    if (!editorDirty && !candidatesEl.querySelector('[data-publish-form]')) loadRequests().catch(() => {});
+  }, 5000);
 })();
 </script>
 {% endblock %}

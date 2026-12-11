@@ -56,7 +56,7 @@
     {% if artifact.description %}
     <section class="detail-section">
       <h2 class="detail-section__title">Intelligence Assessment</h2>
-      <p class="detail-body-text">{{ artifact.description }}</p>
+      <p class="detail-body-text">{{ artifact.description | urlize(target='_blank', rel='noopener noreferrer') }}</p>
     </section>
     {% endif %}
 

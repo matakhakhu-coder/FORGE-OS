@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 
 from flask import Blueprint, jsonify, render_template, request
 
-from core.web.helpers import BASE_DIR, DB_PATH
+from core.web.helpers import ADMIN_PASSWORD, BASE_DIR, DB_PATH
 
 orchestrator_bp = Blueprint("orchestrator", __name__)
 _RUN_LOCK = threading.Lock()
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS pin_research_requests (
 );
 CREATE TABLE IF NOT EXISTS pin_research_candidates (
   request_id TEXT NOT NULL, signal_id TEXT NOT NULL, review_status TEXT NOT NULL DEFAULT 'pending',
-  candidate_json TEXT NOT NULL, decided_at TEXT, decision_note TEXT,
+  candidate_json TEXT NOT NULL, decided_at TEXT, decision_note TEXT, published_event_id INTEGER,
   PRIMARY KEY (request_id, signal_id),
   FOREIGN KEY(request_id) REFERENCES pin_research_requests(request_id)
 );
@@ -48,6 +48,9 @@ def _conn():
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
     conn.executescript(_SCHEMA)
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(pin_research_candidates)")}
+    if "published_event_id" not in columns:
+        conn.execute("ALTER TABLE pin_research_candidates ADD COLUMN published_event_id INTEGER")
     return conn
 
 
@@ -222,7 +225,8 @@ def get_request(request_id):
         for r in conn.execute("SELECT * FROM pin_research_candidates WHERE request_id=? ORDER BY signal_id",
                               (request_id,)):
             item = json.loads(r["candidate_json"])
-            item.update(review_status=r["review_status"], decision_note=r["decision_note"])
+            item.update(review_status=r["review_status"], decision_note=r["decision_note"],
+                        published_event_id=r["published_event_id"])
             candidates.append(item)
         request_data = dict(req)
         request_data["summary"] = json.loads(request_data.pop("summary_json") or "{}")
@@ -281,11 +285,123 @@ def decide_candidate(request_id, signal_id):
         return jsonify({"error": "Decision must be approve_for_pin_review, hold, or reject."}), 400
     conn = _conn()
     try:
+        candidate = conn.execute("SELECT published_event_id FROM pin_research_candidates WHERE request_id=? AND signal_id=?",
+                                 (request_id, signal_id)).fetchone()
+        if candidate is None:
+            return jsonify({"error": "Candidate not found in this search."}), 404
+        if candidate["published_event_id"]:
+            return jsonify({"error": "This candidate is already published and can no longer be reclassified."}), 409
         cur = conn.execute("""UPDATE pin_research_candidates SET review_status=?,decision_note=?,decided_at=?
             WHERE request_id=? AND signal_id=?""", (decision, note, _now(), request_id, signal_id))
         conn.commit()
         if not cur.rowcount:
             return jsonify({"error": "Candidate not found in this search."}), 404
         return jsonify({"status": decision, "signal_id": signal_id})
+    finally:
+        conn.close()
+
+
+@orchestrator_bp.post("/api/orchestrator/requests/<request_id>/candidates/<signal_id>/publish")
+def publish_candidate(request_id, signal_id):
+    """Publish an approved research candidate as a live map event with linked source records."""
+    body = request.get_json(silent=True) or {}
+    if str(body.get("password") or "") != ADMIN_PASSWORD:
+        return jsonify({"error": "Enter the correct admin password to publish this event."}), 403
+
+    title = str(body.get("title") or "").strip()[:200]
+    summary = str(body.get("summary") or "").strip()[:10000]
+    event_date = str(body.get("date") or "").strip()
+    location = str(body.get("location") or "").strip()[:300]
+    category = str(body.get("category") or "Other").strip()
+    evidence_text = str(body.get("evidence_urls") or "")
+    source_text = str(body.get("source_text") or "").strip()[:20000]
+    allowed_categories = {"Election", "Security", "Civil Unrest", "Legislative", "Economic",
+                          "Diplomatic", "Military", "Social", "Other"}
+    if not title:
+        return jsonify({"error": "Event title is required."}), 400
+    if not summary:
+        return jsonify({"error": "Add an event summary before publishing."}), 400
+    if not event_date:
+        return jsonify({"error": "Add the incident date before publishing."}), 400
+    if not location:
+        return jsonify({"error": "Add the event location before publishing."}), 400
+    if not source_text:
+        return jsonify({"error": "Attach source text or a report excerpt before publishing."}), 400
+    if category not in allowed_categories:
+        return jsonify({"error": "Choose a valid event category."}), 400
+    if event_date:
+        try:
+            date.fromisoformat(event_date)
+        except ValueError:
+            return jsonify({"error": "Enter a valid event date."}), 400
+
+    try:
+        raw_lat, raw_lng = str(body.get("latitude") or "").strip(), str(body.get("longitude") or "").strip()
+        lat = float(raw_lat) if raw_lat else None
+        lng = float(raw_lng) if raw_lng else None
+        if lat is None or lng is None:
+            return jsonify({"error": "Add both coordinates to publish this as a map pin."}), 400
+        if (lat is None) != (lng is None):
+            raise ValueError
+        if lat is not None and not (-90 <= lat <= 90 and -180 <= lng <= 180):
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify({"error": "Enter both valid coordinates, or leave both blank."}), 400
+
+    evidence_urls = []
+    for raw_url in evidence_text.splitlines():
+        url = raw_url.strip()
+        if not url:
+            continue
+        parsed = urlparse(url)
+        if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+            return jsonify({"error": f"Evidence link must be a full http or https URL: {url[:120]}"}), 400
+        if url not in evidence_urls:
+            evidence_urls.append(url)
+    if not evidence_urls:
+        return jsonify({"error": "Add at least one source URL before publishing."}), 400
+    if len(evidence_urls) > 10:
+        return jsonify({"error": "Attach up to 10 source URLs per event."}), 400
+
+    conn = _conn()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        candidate = conn.execute("""SELECT c.review_status,c.published_event_id,c.candidate_json
+            FROM pin_research_candidates c WHERE c.request_id=? AND c.signal_id=?""",
+            (request_id, signal_id)).fetchone()
+        if candidate is None:
+            return jsonify({"error": "Candidate not found in this search."}), 404
+        if candidate["published_event_id"]:
+            event_id = candidate["published_event_id"]
+            return jsonify({"status": "published", "event_id": event_id,
+                            "event_url": f"/event/{event_id}", "already_published": True})
+        if candidate["review_status"] != "approve_for_pin_review":
+            return jsonify({"error": "Approve this candidate for pin review before publishing."}), 409
+        item = json.loads(candidate["candidate_json"] or "{}")
+        event_cur = conn.execute("""INSERT INTO events
+            (title,summary,date,location,latitude,longitude,category,source_type)
+            VALUES (?,?,?,?,?,?,?,'live')""",
+            (title, summary or None, event_date or None, location or None, lat, lng, category))
+        event_id = event_cur.lastrowid
+        source_excerpt = source_text or str(item.get("content") or "")[:20000]
+        for index, url in enumerate(evidence_urls):
+            host = (urlparse(url).netloc or "source").removeprefix("www.")[:100]
+            conn.execute("""INSERT INTO artifacts
+                (title,description,type,date,location,latitude,longitude,tags,source,event_id,
+                 raw_text_cache,processing_status)
+                VALUES (?,?, 'news', ?,?,?,?,?, 'media', ?,?,?)""",
+                (f"{title} — {host}"[:200], f"Source URL: {url} · Article extraction may be incomplete.", event_date or None,
+                 location or None, lat, lng, "orchestrator,source", event_id,
+                 source_excerpt if index == 0 and source_excerpt else None,
+                 "done" if index == 0 and source_excerpt else "skipped"))
+        conn.execute("UPDATE signals SET status='promoted' WHERE signal_id=?", (signal_id,))
+        conn.execute("""UPDATE pin_research_candidates SET review_status='published',
+            published_event_id=?,decided_at=?,decision_note=? WHERE request_id=? AND signal_id=?""",
+            (event_id, _now(), f"Published as event {event_id}", request_id, signal_id))
+        conn.commit()
+        return jsonify({"status": "published", "event_id": event_id, "event_url": f"/event/{event_id}"})
+    except Exception as exc:
+        conn.rollback()
+        return jsonify({"error": f"Could not publish event: {exc}"}), 500
     finally:
         conn.close()

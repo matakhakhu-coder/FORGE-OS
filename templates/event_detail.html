@@ -146,7 +146,7 @@
           <div class="evidence-row__body">
             <div class="evidence-row__title">{{ a.title }}</div>
             {% if a.description %}
-            <div class="evidence-row__desc">{{ a.description | truncate(100) }}</div>
+            <div class="evidence-row__desc">{{ a.description | urlize(target='_blank', rel='noopener noreferrer') }}</div>
             {% endif %}
           </div>
           <div class="evidence-row__meta">
