@@ -85,14 +85,17 @@ def _run_request(request_id, town, start_date, end_date, days):
         # article reader cannot change another in-process collector run.
         report_dir = BASE_DIR / "data" / "cache" / "orchestrator" / request_id
         report_dir.mkdir(parents=True, exist_ok=True)
-        cmd = [sys.executable, "forage/collectors/town_mode.py", "--town", town,
+        # Invoke it as a package module so `forage.*` imports resolve when the
+        # worker is launched from the repository root on Windows and Linux.
+        cmd = [sys.executable, "-m", "forage.collectors.town_mode", "--town", town,
                "--db", str(DB_PATH), "--from", start_date, "--days", str(days),
                "--no-score", "--read-articles", "--report-dir", str(report_dir)]
         proc = subprocess.run(cmd, cwd=str(BASE_DIR), capture_output=True, text=True,
                               encoding="utf-8", errors="replace", timeout=1800,
                               env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         if proc.returncode:
-            raise RuntimeError((proc.stdout or "")[-1800:] or f"Town-mode exited {proc.returncode}")
+            diagnostic = "\n".join(part.strip() for part in (proc.stdout, proc.stderr) if part and part.strip())
+            raise RuntimeError(diagnostic[-1800:] or f"Town-mode exited {proc.returncode}")
         report_files = list(report_dir.glob("*.json"))
         if not report_files:
             raise RuntimeError("Town-mode finished without its candidate report.")
