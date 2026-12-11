@@ -16,6 +16,7 @@
 <style>
   /* Full-bleed map: suppress main's padding for this page only */
   .main { padding: 0 !important; overflow: hidden; }
+  .osm-dark { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
 </style>
 {% endblock %}
 
@@ -393,12 +394,12 @@
   L.control.zoom({ position: 'bottomright' }).addTo(map);
 
   const tileLayer = L.tileLayer(
-    'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     {
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OSM</a> © <a href="https://carto.com/">CARTO</a>',
-      subdomains:  'abcd',
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OSM</a> contributors',
       maxZoom:     19,
       opacity:     0.85,
+      className:   'osm-dark',
     }
   ).addTo(map);
 
