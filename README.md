@@ -188,7 +188,12 @@ python tools/mega_ingest.py --collect-only  # collection phase only
 
 # Publishing
 python tools/publish.py                # generate static site to dist/
-python tools/publish.py --deploy       # generate + push to Vercel
+python tools/publish.py --deploy       # generate + push dist/ to origin/main (requires FORGE_ALLOW_PUBLISH=1)
+
+# PowerShell: authorize only this publishing invocation
+$env:FORGE_ALLOW_PUBLISH = "1"
+python tools/publish.py --deploy
+Remove-Item Env:FORGE_ALLOW_PUBLISH
 
 # Maintenance
 python tools/sanitize_db.py            # integrity check + orphan purge + VACUUM

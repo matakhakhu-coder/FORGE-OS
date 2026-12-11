@@ -3,11 +3,11 @@ from __future__ import annotations
 """
 ZA-DIVERGENT Publisher
 Queries FORGE's DB for published signals and articles, renders static HTML to dist/,
-and optionally pushes to the publication branch on GitHub for Vercel auto-deploy.
+and optionally pushes dist/ to origin/main for Vercel auto-deploy.
 
 Usage:
     python tools/publish.py              # generate dist/ only
-    python tools/publish.py --deploy     # generate dist/ + push to origin/publication
+    FORGE_ALLOW_PUBLISH=1 python tools/publish.py --deploy  # generate + push to origin/main
 """
 
 import argparse
@@ -1955,10 +1955,11 @@ def _git_deploy(now_str: str) -> None:
     from core.db.paths import is_staging as _is_staging
     if _is_staging():
         print("[deploy] blocked: FORGE_ROLE=staging never pushes (FORGE_ALLOW_PUBLISH is ignored)")
-        return
+        raise SystemExit(5)
     if _os.environ.get("FORGE_ALLOW_PUBLISH") != "1":
-        print("[deploy] blocked: set FORGE_ALLOW_PUBLISH=1 to allow git push")
-        return
+        print("[deploy] blocked: dist/ was built, but nothing was committed or pushed.")
+        print("[deploy] Set FORGE_ALLOW_PUBLISH=1 for this invocation to authorize the push, then retry.")
+        raise SystemExit(5)
 
     try:
         _deploy_preflight(cwd)
@@ -2255,7 +2256,7 @@ def main() -> None:
     parser.add_argument(
         "--deploy",
         action="store_true",
-        help="After building, commit dist/ to the publication branch and push to GitHub",
+        help="After building, commit dist/ to origin/main and push (requires FORGE_ALLOW_PUBLISH=1)",
     )
     parser.add_argument(
         "--digest",
