@@ -519,21 +519,53 @@ def classify_signal(title: str, content: str, base_stream: str,
 
 # ── Fetch helpers ──────────────────────────────────────────────────────────
 
+MAX_SOURCE_BYTES = 2_000_000
+
 def _raw_get(url: str, timeout: int = 20) -> Optional[bytes]:
     """
-    Fetch URL bytes using the shared session (verify=False).
-    Returns None on any error.
+    Fetch at most MAX_SOURCE_BYTES using the shared session (verify=False).
+    Feed and scrape responses above the cap are skipped, never buffered whole.
     """
     sess = _get_session()
     if not sess:
         return None
     try:
-        resp = sess.get(url, timeout=timeout)
+        resp = sess.get(url, timeout=timeout, stream=True)
         resp.raise_for_status()
-        return resp.content
+        length = (getattr(resp, "headers", {}) or {}).get("Content-Length")
+        try:
+            if length is not None and int(length) > MAX_SOURCE_BYTES:
+                print(f"  [warn] source response exceeds {MAX_SOURCE_BYTES} bytes; skipped")
+                return None
+        except (TypeError, ValueError):
+            pass
+        if hasattr(resp, "iter_content"):
+            parts, size = [], 0
+            for part in resp.iter_content(chunk_size=64 * 1024):
+                if not part:
+                    continue
+                size += len(part)
+                if size > MAX_SOURCE_BYTES:
+                    print(f"  [warn] source response exceeds {MAX_SOURCE_BYTES} bytes; skipped")
+                    return None
+                parts.append(part)
+            return b"".join(parts)
+        data = resp.content
+        if len(data) > MAX_SOURCE_BYTES:
+            print(f"  [warn] source response exceeds {MAX_SOURCE_BYTES} bytes; skipped")
+            return None
+        return data
     except Exception as exc:
         print(f"  [warn] HTTP fetch failed: {url} — {exc}")
         return None
+    finally:
+        resp = locals().get("resp")
+        close = getattr(resp, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception:
+                pass
 
 
 def fetch_rss_direct(source: dict) -> list:

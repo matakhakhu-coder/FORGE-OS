@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Pin Research · Control Room{% endblock %}
+{% block content %}
+<main class="page-header" style="max-width:1100px;margin:2rem auto;padding:0 1rem;">
+  <div class="page-header__eyebrow">Control Room · Research</div>
+  <h1 class="page-header__title">Pin research orchestrator</h1>
+  <p class="page-header__sub">Search FORGE’s existing town-mode collectors by place and publication window. Shortlisted reports are read under FORGE’s outlet rules; extracted incident dates and article text appear with each candidate.</p>
+
+  <section class="meta-panel" style="margin:1.5rem 0;">
+    <div class="meta-panel__header">Start a targeted search</div>
+    <form id="research-form" class="meta-panel__body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;align-items:end;">
+      <label>Town or area<input required maxlength="100" name="town" placeholder="e.g. Botshabelo" style="display:block;width:100%;margin-top:.4rem;"></label>
+      <label>Reports published from<input required type="date" name="start_date" style="display:block;width:100%;margin-top:.4rem;"></label>
+      <label>Through<input required type="date" name="end_date" style="display:block;width:100%;margin-top:.4rem;"></label>
+      <button id="research-submit" class="btn btn--sm btn--primary" type="submit">Find candidate pins</button>
+    </form>
+    <p id="research-message" role="status" style="padding:0 1rem 1rem;margin:0;color:var(--text-dim);"></p>
+  </section>
+
+  <section style="margin:1.5rem 0;">
+    <h2 class="diag-section__title mono">SEARCH REQUESTS</h2>
+    <div id="request-list" style="display:grid;gap:.7rem;"></div>
+  </section>
+  <section style="margin:1.5rem 0;">
+    <h2 class="diag-section__title mono">CANDIDATES</h2>
+    <div id="candidate-list" style="display:grid;gap:1rem;"></div>
+  </section>
+  <p style="font-size:.85rem;color:var(--text-dim);line-height:1.5;">Candidates remain private and unapproved. A review decision here does not publish a map pin. FORGE’s checked-pin release still requires source and quote checking, a fact-basis entry, an approval record, and the normal publish/deploy step.</p>
+</main>
+<script>
+(() => {
+  const form = document.getElementById('research-form');
+  const msg = document.getElementById('research-message');
+  const requestsEl = document.getElementById('request-list');
+  const candidatesEl = document.getElementById('candidate-list');
+  let selectedRequest = null;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const requestLabel = r => `${r.town} · report dates ${r.start_date} – ${r.end_date} · ${r.status} · ${r.result_count} candidates · ${r.summary?.article_bodies_extracted || 0} article bodies extracted`;
+
+  async function loadRequests() {
+    const res = await fetch('/api/orchestrator/requests');
+    const data = await res.json();
+    requestsEl.innerHTML = (data.requests || []).map(r => `<button type="button" data-request="${esc(r.request_id)}" style="text-align:left;padding:.8rem;background:var(--surface-2,rgba(255,255,255,.04));border:1px solid var(--border,rgba(255,255,255,.12));color:inherit;cursor:pointer;">${esc(requestLabel(r))}${r.error ? `<br><small>${esc(r.error)}</small>` : ''}</button>`).join('') || '<p>No searches yet.</p>';
+    requestsEl.querySelectorAll('[data-request]').forEach(b => b.addEventListener('click', () => loadRequest(b.dataset.request)));
+    if (!selectedRequest && data.requests?.length) selectedRequest = data.requests[0].request_id;
+    if (selectedRequest) await loadRequest(selectedRequest);
+  }
+
+  async function loadRequest(id) {
+    selectedRequest = id;
+    const res = await fetch('/api/orchestrator/requests/' + encodeURIComponent(id));
+    if (!res.ok) return;
+    const data = await res.json();
+    const items = data.candidates || [];
+    const plan = data.request?.summary?.plan || {};
+    const searches = plan.searches || [];
+    const planHtml = `<details class="meta-panel"><summary class="meta-panel__header">Search plan · ${searches.length} keyword searches</summary><div class="meta-panel__body"><p>Town: ${esc(plan.town || data.request?.town)} · Province: ${esc(plan.province || 'not resolved')}</p><ul>${searches.map(s => `<li><code>${esc(s.query)}</code> <small>(${esc(s.why)})</small></li>`).join('')}</ul><p>Local sources selected: ${esc((plan.local_papers || []).join(', ') || 'none')}. Lead-only sources not read: ${esc((plan.local_papers_not_read || []).map(x => `${x.paper} — ${x.why}`).join('; ') || 'none')}</p></div></details>`;
+    candidatesEl.innerHTML = planHtml + items.map(c => {
+      const evidence = c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Open source ↗</a>` : '<span>Source URL not captured</span>';
+      const loc = c.location_candidate || {};
+      const location = c.place_hint || (loc.lat != null && loc.lng != null ? `${loc.lat}, ${loc.lng}` : 'No place resolved');
+      const locationDetail = [c.place_precision, c.location_note].filter(Boolean).map(esc).join(' · ');
+      const article = c.article || {};
+      const extraction = article.body_extraction || {};
+      const eventDate = article.incident_date ? `${esc(article.incident_date)}${article.incident_basis ? ` — ${esc(article.incident_basis)}` : ''}` : 'Not extracted; check the report';
+      const articleText = article.body_text
+        ? `<details><summary>Article text extracted · ${Number(extraction.characters || article.body_text.length).toLocaleString()} characters · completeness unverified</summary><p style="white-space:pre-wrap;line-height:1.5;">${esc(article.body_text.slice(0,16000))}</p></details>`
+        : `<p>Article text: ${esc(extraction.status || article.status || 'not_read')}${article.reason ? ` — ${esc(article.reason)}` : ''}. No article body text is available here; the collector summary below may only be a feed snippet.</p>`;
+      const body = c.content ? `<details><summary>Collector summary/snippet</summary><p style="white-space:pre-wrap;line-height:1.5;">${esc(c.content.slice(0,5000))}</p></details>` : '';
+      const actions = ['approve_for_pin_review','hold','reject'].map(d => `<button type="button" data-decision="${d}" data-signal="${esc(c.signal_id)}">${d === 'approve_for_pin_review' ? 'Keep for pin review' : d[0].toUpperCase()+d.slice(1)}</button>`).join(' ');
+      return `<article class="meta-panel"><div class="meta-panel__header">${esc(c.title || 'Untitled report')}</div><div class="meta-panel__body"><p><b>${esc(c.source || 'Unknown source')}</b> · report: ${esc(c.published_at || 'date unavailable')} · ${esc(c.collector || 'collector')}</p><p>Incident date: ${eventDate}</p><p>Place hint: ${esc(location)}${locationDetail ? ` · ${locationDetail}` : ''} · ${esc(c.stream || 'unclassified')} · Review: ${esc(c.review_status)}</p><p>${evidence}${article.url ? ` · <a href="${esc(article.url)}" target="_blank" rel="noopener noreferrer">Read article ↗</a>` : ''}</p>${articleText}${body}<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem;">${actions}</div></div></article>`;
+    }).join('') || '<p>No candidates for this request yet.</p>';
+    candidatesEl.querySelectorAll('[data-decision]').forEach(b => b.addEventListener('click', async () => {
+      const note = b.dataset.decision === 'hold' ? prompt('Why hold this report? (optional)') : '';
+      if (b.dataset.decision === 'hold' && note === null) return;
+      const response = await fetch(`/api/orchestrator/requests/${encodeURIComponent(id)}/candidates/${encodeURIComponent(b.dataset.signal)}/decision`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision:b.dataset.decision,note:note || ''})});
+      const result = await response.json();
+      if (!response.ok) { msg.textContent = result.error || 'Could not save the review decision.'; return; }
+      await loadRequest(id);
+    }));
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const button = document.getElementById('research-submit');
+    button.disabled = true; msg.textContent = 'Starting the location and date scoped search…';
+    try {
+      const payload = Object.fromEntries(new FormData(form).entries());
+      const res = await fetch('/api/orchestrator/requests', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Search could not be started.');
+      selectedRequest = data.request_id;
+      msg.textContent = 'Search queued. FORGE is running Google News RSS and configured Civic Intelligence sources, then reading eligible shortlisted reports under its outlet rules. This page will refresh as candidates arrive.';
+      await loadRequests();
+    } catch (err) { msg.textContent = err.message; }
+    finally { button.disabled = false; }
+  });
+  loadRequests().catch(err => { msg.textContent = err.message; });
+  setInterval(() => loadRequests().catch(() => {}), 5000);
+})();
+</script>
+{% endblock %}

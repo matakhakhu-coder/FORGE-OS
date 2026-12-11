@@ -381,6 +381,7 @@ def create_app() -> Flask:
     from core.web.blueprints.map_routes import map_bp
     from core.web.blueprints.control import control_bp
     from core.web.blueprints.diagnostics import diagnostics_bp
+    from core.web.blueprints.orchestrator import orchestrator_bp
 
     app.register_blueprint(pages_bp)
     app.register_blueprint(signals_bp)
@@ -390,6 +391,7 @@ def create_app() -> Flask:
     app.register_blueprint(map_bp)
     app.register_blueprint(control_bp)
     app.register_blueprint(diagnostics_bp)
+    app.register_blueprint(orchestrator_bp)
 
     # ── Error handlers ───────────────────────────────────────────────────────
 

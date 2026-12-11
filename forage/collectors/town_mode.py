@@ -277,7 +277,7 @@ def run(town: str, db: Path, start: Optional[str] = None, days: int = 23,
         }
     elif score:
         out["bench"] = None  # not a bench town: compare by hand (the plan's second-town check)
-    out["rows"] = [{"collector": r["run"], "source": r["source"], "title": (r["title"] or "")[:200],
+    out["rows"] = [{"signal_id": r["signal_id"], "collector": r["run"], "source": r["source"], "title": (r["title"] or "")[:200],
                     "stream": r["stream"], "place": r["outcome"]["place"], "date": r["outcome"]["date"],
                     "link": r["outcome"]["link"], "about_town": r["about_town"],
                     "story_role": r["outcome"].get("story_role")} for r in rows]

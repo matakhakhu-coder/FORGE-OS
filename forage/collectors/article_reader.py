@@ -236,7 +236,7 @@ class PoliteFetcher:
                 self._sleep(self.min_interval_s - (now - last))
             self._last_hit[host] = self._clock()
 
-    def _get(self, url: str, allow_redirects: bool = True):
+    def _get(self, url: str, allow_redirects: bool = True, stream: bool = False):
         host = _host(url)
         self._wait_turn(host)
         return self.session.get(
@@ -244,7 +244,7 @@ class PoliteFetcher:
             headers={"User-Agent": self.user_agent, "Accept": "text/html,application/xhtml+xml"},
             timeout=self.timeout_s,
             allow_redirects=allow_redirects,
-            stream=False,
+            stream=stream,
         )
 
     # -- robots ------------------------------------------------------------
@@ -282,11 +282,19 @@ class PoliteFetcher:
         decoded = decode_google_news_id(url)
         if decoded:
             return Resolution(url, decoded, "decoded")
+        resp = None
         try:
-            resp = self._get(url, allow_redirects=True)
+            resp = self._get(url, allow_redirects=True, stream=True)
             final = getattr(resp, "url", None) or url
         except Exception as exc:
             return Resolution(url, None, "feed_date_only", f"redirect failed ({type(exc).__name__})")
+        finally:
+            close = getattr(resp, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception:
+                    pass
         if final and not is_google_news(final):
             return Resolution(url, final, "redirected")
         return Resolution(
@@ -304,27 +312,63 @@ class PoliteFetcher:
         if not ok:
             return FetchResult(url, "blocked_robots", reason=why)
         try:
-            resp = self._get(url)
+            resp = self._get(url, stream=True)
         except Exception as exc:
             return FetchResult(url, "error", reason=f"{type(exc).__name__}: {exc}"[:200])
-        code = getattr(resp, "status_code", None)
-        final = getattr(resp, "url", None) or url
-        # A redirect onto a restricted outlet is still restricted.
-        fpolicy, freason = outlet_policy(final, self.permissions)
-        if fpolicy != POLICY_OPEN:
-            return FetchResult(url, "blocked_policy", code, final, reason=f"{fpolicy}: {freason}")
-        if code is None or code >= 400:
-            return FetchResult(url, "error", code, final, reason=f"HTTP {code}")
-        ctype = (getattr(resp, "headers", {}) or {}).get("Content-Type", "text/html")
-        if "html" not in ctype.lower():
-            return FetchResult(url, "not_html", code, final, reason=ctype)
-        body = getattr(resp, "content", b"") or b""
-        if len(body) > self.max_bytes:
-            return FetchResult(url, "too_large", code, final, reason=f"{len(body)} bytes")
-        text = getattr(resp, "text", None)
-        if text is None:
-            text = body.decode("utf-8", "replace")
-        return FetchResult(url, "ok", code, final, html=text)
+        try:
+            code = getattr(resp, "status_code", None)
+            final = getattr(resp, "url", None) or url
+            # A redirect onto a restricted outlet is still restricted.
+            fpolicy, freason = outlet_policy(final, self.permissions)
+            if fpolicy != POLICY_OPEN:
+                return FetchResult(url, "blocked_policy", code, final, reason=f"{fpolicy}: {freason}")
+            if code is None or code >= 400:
+                return FetchResult(url, "error", code, final, reason=f"HTTP {code}")
+            ctype = (getattr(resp, "headers", {}) or {}).get("Content-Type", "text/html")
+            if "html" not in ctype.lower():
+                return FetchResult(url, "not_html", code, final, reason=ctype)
+            content_length = (getattr(resp, "headers", {}) or {}).get("Content-Length")
+            try:
+                if content_length is not None and int(content_length) > self.max_bytes:
+                    return FetchResult(url, "too_large", code, final,
+                                       reason=f"Content-Length exceeds {self.max_bytes} bytes")
+            except (TypeError, ValueError):
+                pass  # malformed/missing length: enforce the limit while reading
+
+            if hasattr(resp, "iter_content"):
+                chunks, size = [], 0
+                for chunk in resp.iter_content(chunk_size=64 * 1024):
+                    if not chunk:
+                        continue
+                    size += len(chunk)
+                    if size > self.max_bytes:
+                        return FetchResult(url, "too_large", code, final,
+                                           reason=f"response exceeds {self.max_bytes} bytes")
+                    chunks.append(chunk)
+                body = b"".join(chunks)
+                encoding = getattr(resp, "encoding", None) or "utf-8"
+                text = body.decode(encoding, "replace")
+            else:
+                # Requests-style fakes and alternate sessions may expose only
+                # a buffered body; retain compatibility while still checking it.
+                body = getattr(resp, "content", b"") or b""
+                if len(body) > self.max_bytes:
+                    return FetchResult(url, "too_large", code, final,
+                                       reason=f"response exceeds {self.max_bytes} bytes")
+                text = getattr(resp, "text", None)
+                if text is None:
+                    text = body.decode("utf-8", "replace")
+            return FetchResult(url, "ok", code, final, html=text)
+        except Exception as exc:
+            return FetchResult(url, "error", code, final,
+                               reason=f"{type(exc).__name__}: {exc}"[:200])
+        finally:
+            close = getattr(resp, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception:
+                    pass
 
 
 # ---------------------------------------------------------------------------
@@ -723,6 +767,12 @@ class ArticleReading:
     def to_dict(self) -> dict:
         d = asdict(self)
         d["effective_date"] = self.effective_date
+        has_text = bool(self.body_text.strip())
+        d["body_extraction"] = {
+            "status": ("extracted" if has_text else "empty") if self.status == "read" else self.status,
+            "characters": len(self.body_text),
+            "completeness": "unverified" if has_text else "not_available",
+        }
         return d
 
 

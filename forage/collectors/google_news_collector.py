@@ -115,6 +115,7 @@ REQUEST_DELAY = 3.0      # seconds between RSS fetches (courteous)
 CONTENT_CAP = 3000       # chars stored in signal.content
 DEFAULT_MAX_QUERIES = 10
 DEFAULT_DAYS = 7
+MAX_RSS_BYTES = 2_000_000
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -224,7 +225,15 @@ def _fetch_rss(url: str) -> bytes | None:
 
     try:
         with urlopen(req, timeout=30) as resp:
-            return resp.read()
+            length = resp.headers.get("Content-Length")
+            if length and int(length) > MAX_RSS_BYTES:
+                print(f"[gnews] RSS response exceeds {MAX_RSS_BYTES} bytes — skipping")
+                return None
+            raw = resp.read(MAX_RSS_BYTES + 1)
+            if len(raw) > MAX_RSS_BYTES:
+                print(f"[gnews] RSS response exceeds {MAX_RSS_BYTES} bytes — skipping")
+                return None
+            return raw
     except HTTPError as e:
         if e.code == 429:
             print(f"[gnews] Rate limited (429) — backing off")
