@@ -17,6 +17,8 @@
   /* Full-bleed map: suppress main's padding for this page only */
   .main { padding: 0 !important; overflow: hidden; }
   .osm-dark { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
+  .orchestrator-map-preview { background: transparent; border: 0; }
+  .orchestrator-map-preview span { display: grid; place-items: center; width: 26px; height: 26px; border: 2px dashed #f0b34e; border-radius: 50%; background: #111820; color: #f0b34e; font: 700 11px/1 var(--font-mono, monospace); box-shadow: 0 0 0 4px rgba(240,179,78,.18); }
 </style>
 {% endblock %}
 
@@ -536,28 +538,58 @@
     infoPanel.classList.add('map-info-panel--open');
   }
 
+  function escapeMapHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
   function openEventPanel(props) {
     const col = catColour(props.category);
-    const date = props.date     ? `<span class="mono">${props.date}</span>` : '';
-    const loc  = props.location ? `<div class="map-popup__location mono">⊕ ${props.location}</div>` : '';
-    const cat  = props.category ? `<span class="category-badge">${props.category}</span>` : '';
-    const sum  = props.summary  ? `<div class="map-popup__body"><p class="map-popup__summary">${props.summary}${props.summary.length >= 160 ? '…' : ''}</p></div>` : '';
+    const date = props.date     ? `<span class="mono">${escapeMapHTML(props.date)}</span>` : '';
+    const loc  = props.location ? `<div class="map-popup__location mono">⊕ ${escapeMapHTML(props.location)}</div>` : '';
+    const cat  = props.category ? `<span class="category-badge">${escapeMapHTML(props.category)}</span>` : '';
+    const sum  = props.summary  ? `<div class="map-popup__body"><p class="map-popup__summary">${escapeMapHTML(props.summary)}${props.summary.length >= 160 ? '…' : ''}</p></div>` : '';
     const evs  = props.artifact_count
       ? `<span class="map-popup__count mono">${props.artifact_count} evidence item${props.artifact_count !== 1 ? 's' : ''}</span>`
       : '';
+    const footerLink = props.orchestratorPreview
+      ? '<span class="mono" style="color:#f0b34e;text-align:center;">DRAFT PREVIEW · NOT PUBLISHED</span>'
+      : `<a href="${escapeMapHTML(props.url)}" class="map-popup__link btn btn--primary">Open Event →</a>`;
     openInfoPanel(`
       <div class="map-popup">
         <div class="map-popup__header" style="border-left-color:${col}">
           <div class="map-popup__meta">${date} ${cat}</div>
-          <h3 class="map-popup__title">${props.title}</h3>
+          <h3 class="map-popup__title">${escapeMapHTML(props.title)}</h3>
           ${loc}
         </div>
         ${sum}
         <div class="map-popup__footer">
           ${evs}
-          <a href="${props.url}" class="map-popup__link btn btn--primary">Open Event →</a>
+          ${footerLink}
         </div>
       </div>`);
+  }
+
+  function showOrchestratorPreview(params) {
+    if (params.get('draft') !== 'orchestrator') return;
+    const lat = Number(params.get('lat'));
+    const lng = Number(params.get('lng'));
+    const title = (params.get('title') || '').slice(0, 200);
+    if (!title || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
+    const props = {
+      title, date: (params.get('date') || '').slice(0, 10),
+      category: (params.get('category') || 'Other').slice(0, 40),
+      location: (params.get('location') || '').slice(0, 300),
+      summary: (params.get('summary') || '').slice(0, 1200),
+      artifact_count: 0, orchestratorPreview: true,
+    };
+    const marker = L.marker([lat, lng], {
+      icon: L.divIcon({html: '<span aria-hidden="true">D</span>', className: 'orchestrator-map-preview', iconSize: [30, 30], iconAnchor: [15, 15]}),
+      title: props.title, zIndexOffset: 1000, globeColor: '#f0b34e',
+    });
+    marker.on('click', function (e) { L.DomEvent.stopPropagation(e); openEventPanel(props); });
+    eventClusterGroup.addLayer(marker);
+    map.setView([lat, lng], 15, {animate: false});
+    openEventPanel(props);
   }
 
   /* Signal panel — grey / priority variants */
@@ -1004,6 +1036,7 @@
   /* ── Bootstrap: fetch archive + signals + clusters (heatmap is lazy) ─────── */
   markerCount.textContent = 'Loading events…';
   const _lens = new URLSearchParams(window.location.search).get('lens') || 'live';
+  const _mapParams = new URLSearchParams(window.location.search);
 
   Promise.all([
     fetch('/api/geo?lens=' + encodeURIComponent(_lens))                  .then(r => r.ok ? r.json() : Promise.reject(r.status)),
@@ -1037,6 +1070,10 @@
       layerControl.addOverlay(signalLayer, '⊛  Live Signals');
       buildSignalLayer(signalsGJ.features);
     }
+
+    // Orchestrator drafts are URL-only map previews. They never enter the
+    // event or published-pin tables until the analyst completes the release flow.
+    showOrchestratorPreview(_mapParams);
 
     /* ── Cluster Centroids layer ─────────────────────────── */
     if (clustersGJ.features.length > 0) {

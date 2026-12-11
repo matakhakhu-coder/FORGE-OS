@@ -91,7 +91,7 @@
             <label style="grid-column:span 5;">Location<input required name="location" value="${esc(c.place_hint || '')}" style="display:block;width:100%;margin-top:.3rem;"></label>
             <label style="grid-column:span 2;">Latitude<input required type="number" step="any" name="latitude" value="${esc(lat)}" style="display:block;width:100%;margin-top:.3rem;"></label>
             <label style="grid-column:span 2;">Longitude<input required type="number" step="any" name="longitude" value="${esc(lng)}" style="display:block;width:100%;margin-top:.3rem;"></label>
-            <div style="grid-column:span 12;"><a data-map-preview ${lat && lng ? '' : 'hidden'} target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(lat)}&mlon=${encodeURIComponent(lng)}#map=14/${encodeURIComponent(lat)}/${encodeURIComponent(lng)}">Preview pin location on OpenStreetMap ↗</a><a data-location-search ${lat && lng ? 'hidden' : ''} target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(location)}">Find this place on OpenStreetMap ↗</a><small>Both coordinates are required for a live map pin.</small></div>
+            <div style="grid-column:span 12;display:flex;gap:1rem;flex-wrap:wrap;align-items:center;"><a data-internal-preview ${lat && lng ? '' : 'hidden'} target="_blank" rel="noopener noreferrer" href="#">Preview completed pin on internal map ↗</a><a data-map-preview ${lat && lng ? '' : 'hidden'} target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat=${encodeURIComponent(lat)}&mlon=${encodeURIComponent(lng)}#map=14/${encodeURIComponent(lat)}/${encodeURIComponent(lng)}">Preview coordinates on OpenStreetMap ↗</a><a data-location-search ${lat && lng ? 'hidden' : ''} target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/search?query=${encodeURIComponent(location)}">Find this place on OpenStreetMap ↗</a><small>Both coordinates are required for a live map pin.</small></div>
             <label style="grid-column:span 6;">Evidence URLs · one http(s) link per line<textarea required name="evidence_urls" rows="4" style="display:block;width:100%;margin-top:.3rem;">${esc(evidenceUrls.join('\n'))}</textarea></label>
             <label style="grid-column:span 6;">Source text to attach to the first source record<textarea required name="source_text" rows="4" style="display:block;width:100%;margin-top:.3rem;">${esc(sourceText)}</textarea></label>
             <label style="grid-column:span 8;">Admin password<input required type="password" name="password" autocomplete="current-password" style="display:block;width:100%;margin-top:.3rem;"></label>
@@ -110,8 +110,18 @@
       await loadRequest(id);
     }));
     candidatesEl.querySelectorAll('[data-publish-form]').forEach(publishForm => {
-      publishForm.addEventListener('input', () => { editorDirty = true; });
-      publishForm.addEventListener('change', () => { editorDirty = true; });
+      const updateMapPreview = () => {
+        const fields = Object.fromEntries(new FormData(publishForm).entries());
+        const lat = String(fields.latitude || '').trim(), lng = String(fields.longitude || '').trim();
+        const link = publishForm.querySelector('[data-internal-preview]');
+        const hasPoint = lat !== '' && lng !== '' && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
+        const params = new URLSearchParams({draft:'orchestrator',lat,lng,title:fields.title || '',date:fields.date || '',location:fields.location || '',category:fields.category || 'Other',summary:String(fields.summary || '').slice(0,1200)});
+        link.href = `/map?${params.toString()}`;
+        link.hidden = !hasPoint;
+      };
+      publishForm.addEventListener('input', () => { editorDirty = true; updateMapPreview(); });
+      publishForm.addEventListener('change', () => { editorDirty = true; updateMapPreview(); });
+      updateMapPreview();
       publishForm.addEventListener('submit', async e => {
       e.preventDefault();
       const publishMessage = publishForm.querySelector('[data-publish-message]');
